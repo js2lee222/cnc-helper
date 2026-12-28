@@ -163,6 +163,19 @@ func formSig(f *Form) string {
 	c := *f
 	c.Title, c.Num, c.Machine, c.Material = "", 0, 0, ""
 	c.Max, c.Vr, c.Fr, c.Ap, c.Vf, c.Ff = 0, 0, 0, 0, 0, 0
+	c.Threads, c.IDThreads = append([]Thread(nil), c.Threads...), append([]IDThread(nil), c.IDThreads...)
+	if f.Threads != nil && c.Threads == nil {
+		c.Threads = []Thread{}
+	}
+	if f.IDThreads != nil && c.IDThreads == nil {
+		c.IDThreads = []IDThread{}
+	}
+	for i := range c.Threads {
+		c.Threads[i].Cuts = nil
+	}
+	for i := range c.IDThreads {
+		c.IDThreads[i].Cuts = nil
+	}
 	b, _ := json.Marshal(c)
 	h := sha256.Sum256(b)
 	return hex.EncodeToString(h[:6])

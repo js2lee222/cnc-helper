@@ -24,17 +24,19 @@ type Groove struct {
 	D float64 `json:"d"` // 홈 바닥 지름
 }
 type Thread struct {
-	Sec   int     `json:"sec"` // 1부터
-	Pitch float64 `json:"pitch"`
-	Len   float64 `json:"len"`
+	Sec   int       `json:"sec"` // 1부터
+	Pitch float64   `json:"pitch"`
+	Len   float64   `json:"len"`
+	Cuts  []float64 `json:"cuts,omitempty"` // G92 깎는 순서(X). 비우면 자동
 }
 
 // 안쪽 나사: 보링한 칸(하혈)에 낸다
 type IDThread struct {
-	Sec   int     `json:"sec"` // 안쪽 칸, 1부터
-	M     float64 `json:"m"`   // 호칭 지름
-	Pitch float64 `json:"pitch"`
-	Len   float64 `json:"len"`
+	Sec   int       `json:"sec"` // 안쪽 칸, 1부터
+	M     float64   `json:"m"`   // 호칭 지름
+	Pitch float64   `json:"pitch"`
+	Len   float64   `json:"len"`
+	Cuts  []float64 `json:"cuts,omitempty"` // G92 깎는 순서(X). 비우면 자동
 }
 type Form struct {
 	FirstID   string  `json:"firstId,omitempty"`   // 2차일 때 1차 프로그램
@@ -378,9 +380,12 @@ func generate(f Form, m Machine) (code string, errs, notes []string) {
 			bad("나사 %d번째: 피치가 지름에 비해 너무 큽니다.", i+1)
 		}
 		if t.Sec > 1 {
-			if p := f.OD[t.Sec-2]; p.end()+2*p.Ri > s.D-2*0.6134*t.Pitch {
+			if p := f.OD[t.Sec-2]; p.end()+2*p.Ri > outerRoot(s.D, t.Pitch) {
 				bad("나사 %d번째: 앞 칸이 나사 골지름보다 굵어서 앞 칸이 깎입니다.", i+1)
 			}
+		}
+		if e := checkCuts(t.Cuts, s.D, outerRoot(s.D, t.Pitch), t.Pitch, fmt.Sprintf("나사 %d번째", i+1)); m.ThreadMode != "g76" && len(t.Cuts) > 0 && e != "" {
+			bad("%s", e)
 		}
 		if t.Len+t.Pitch+s.Ri > s.Len+1e-6 {
 			bad("나사 %d번째: 나사 끝에 피치만큼(%smm) 여유가 필요합니다. 나사 길이를 줄이거나 구간을 늘려 주세요.", i+1, n(t.Pitch))
@@ -438,6 +443,9 @@ func generate(f Form, m Machine) (code string, errs, notes []string) {
 		if s.D > t.M-0.8*t.Pitch {
 			bad("안쪽 나사 %d번째: 안쪽 %d번째 칸 지름이 커서 나사산이 얕아집니다. %s 정도로 넣어 주세요.", i+1, t.Sec, want)
 		}
+		if e := checkCuts(t.Cuts, s.D, t.M, t.Pitch, fmt.Sprintf("안쪽 나사 %d번째", i+1)); m.ThreadMode != "g76" && len(t.Cuts) > 0 && e != "" {
+			bad("%s", e)
+		}
 		if t.Len+t.Pitch+s.Ri > s.Len+1e-6 {
 			bad("안쪽 나사 %d번째: 나사 끝에 피치만큼(%smm) 여유가 필요합니다. 나사 길이를 줄이거나 보링 칸을 늘려 주세요.", i+1, n(t.Pitch))
 		}
@@ -459,6 +467,7 @@ func generate(f Form, m Machine) (code string, errs, notes []string) {
 	}
 
 	var o []string
+	noRelief := false // G92 나사 끝에 홈이 없음
 	add := func(s ...string) { o = append(o, s...) }
 	out := f.Stock + 4 // 소재 바깥 안전 X
 	home := cleanLines(m.Home)
@@ -539,12 +548,21 @@ func generate(f Form, m Machine) (code string, errs, notes []string) {
 	for _, t := range f.IDThreads {
 		s := f.ID[t.Sec-1]
 		zs := total(f.ID[:t.Sec-1])
-		h := math.Max(0.5413*t.Pitch, (t.M-s.D)/2)
+		h := math.Max(hIn*t.Pitch, (t.M-s.D)/2)
 		begin("idthread", "ID THREAD M"+n(t.M)+" P"+n(t.Pitch), false, math.Min(rpm(mat.Vth*0.8, t.M), 2500/t.Pitch))
-		add("G00 Z5.", "X"+n(s.D-1)+" M08", "Z"+n(math.Max(5, 3*t.Pitch)-zs),
-			"G76 P011060 Q50 R0.03",
-			fmt.Sprintf("G76 X%s Z%s P%.0f Q%.0f F%s", n(t.M), zneg(zs+t.Len), h*1000, math.Min(250, h*400), n(t.Pitch)),
-			"G00 Z5.")
+		add("G00 Z5.", "X"+n(s.D-1)+" M08", "Z"+n(math.Max(5, 3*t.Pitch)-zs))
+		if m.ThreadMode == "g76" {
+			add("G76 P011060 Q50 R0.03",
+				fmt.Sprintf("G76 X%s Z%s P%.0f Q%.0f F%s", n(t.M), zneg(zs+t.Len), h*1000, math.Min(250, h*400), n(t.Pitch)))
+		} else {
+			xs := t.Cuts
+			if len(xs) == 0 {
+				xs = autoCuts(s.D, t.M, t.Pitch)
+			}
+			add(g92(xs, zs+t.Len, t.Pitch)...)
+			noRelief = true
+		}
+		add("G00 Z5.")
 		finish()
 	}
 	if f.TapOn {
@@ -604,13 +622,22 @@ func generate(f Form, m Machine) (code string, errs, notes []string) {
 				run = "00"
 			}
 		}
-		h := 0.6134 * t.Pitch
+		h := hOut * t.Pitch
 		begin("thread", "THREAD M"+n(s.D)+" P"+n(t.Pitch), false, math.Min(rpm(mat.Vth, s.D), 2500/t.Pitch))
 		add(fmt.Sprintf("G00 X%s Z%s M08", n(out), n(math.Max(5, 3*t.Pitch)-zs)),
-			"X"+n(s.D+4),
-			fmt.Sprintf("G76 P01%s60 Q50 R0.03", run),
-			fmt.Sprintf("G76 X%s Z%s P%.0f Q%.0f F%s", n(s.D-2*h), zneg(ze), h*1000, math.Min(250, h*400), n(t.Pitch)),
-			"G00 X"+n(out))
+			"X"+n(s.D+4))
+		if m.ThreadMode == "g76" {
+			add(fmt.Sprintf("G76 P01%s60 Q50 R0.03", run),
+				fmt.Sprintf("G76 X%s Z%s P%.0f Q%.0f F%s", n(s.D-2*h), zneg(ze), h*1000, math.Min(250, h*400), n(t.Pitch)))
+		} else {
+			xs := t.Cuts
+			if len(xs) == 0 {
+				xs = autoCuts(s.D, outerRoot(s.D, t.Pitch), t.Pitch)
+			}
+			add(g92(xs, ze, t.Pitch)...)
+			noRelief = noRelief || run == "10"
+		}
+		add("G00 X" + n(out))
 		finish()
 	}
 	// 6. 절단
@@ -628,6 +655,9 @@ func generate(f Form, m Machine) (code string, errs, notes []string) {
 	add("M05")
 	add(home...)
 	add("M30", "%")
+	if noRelief {
+		notes = append(notes, "나사 끝에 홈이 없습니다. G92는 끝을 빼는 양이 기계 파라미터로 정해지니, 첫 가공 때 나사 끝을 확인하세요.")
+	}
 	if len(f.Grooves) > 0 || f.Cutoff {
 		notes = append(notes, "홈·절단 바이트는 '척쪽 모서리'로 Z 세팅을 했다는 기준입니다.")
 	}

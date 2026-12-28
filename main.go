@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io/fs"
 	"log"
+	"math"
 	"math/big"
 	"net"
 	"net/http"
@@ -34,21 +35,22 @@ var webFS embed.FS
 const listenPort = "8787"
 
 type Machine struct {
-	Name      string          `json:"name"`
-	Kind      string          `json:"kind"` // turn / turnmill
-	Port      string          `json:"port"`
-	Baud      int             `json:"baud"`
-	Bits      int             `json:"bits"`
-	Stop      int             `json:"stop"`
-	WaitReady bool            `json:"waitReady"`
-	MaxRPM    float64         `json:"maxRpm"`
-	Home      string          `json:"home"`
-	TapMode   string          `json:"tapMode"` // "" 미정, rigid, float
-	RigidM    int             `json:"rigidM"`  // 리지드 탭 M코드 (0 = 29)
-	NoseComp  bool            `json:"noseComp"`
-	GrooveW   float64         `json:"grooveW"`
-	CutW      float64         `json:"cutW"`
-	Tools     map[string]Tool `json:"tools"`
+	Name       string          `json:"name"`
+	Kind       string          `json:"kind"` // turn / turnmill
+	Port       string          `json:"port"`
+	Baud       int             `json:"baud"`
+	Bits       int             `json:"bits"`
+	Stop       int             `json:"stop"`
+	WaitReady  bool            `json:"waitReady"`
+	MaxRPM     float64         `json:"maxRpm"`
+	Home       string          `json:"home"`
+	ThreadMode string          `json:"threadMode"` // "" = G92, g76
+	TapMode    string          `json:"tapMode"`    // "" 미정, rigid, float
+	RigidM     int             `json:"rigidM"`     // 리지드 탭 M코드 (0 = 29)
+	NoseComp   bool            `json:"noseComp"`
+	GrooveW    float64         `json:"grooveW"`
+	CutW       float64         `json:"cutW"`
+	Tools      map[string]Tool `json:"tools"`
 }
 type Config struct {
 	Pin      string    `json:"pin"`
@@ -287,6 +289,21 @@ func (a *App) handler() http.Handler {
 			code = ""
 		}
 		reply(w, map[string]any{"code": code, "errors": errs, "notes": notes, "firstSig": sig})
+	})
+	api("POST /api/cuts", func(w http.ResponseWriter, r *http.Request) {
+		var q struct{ D, M, Pitch float64 } // M 이 있으면 안쪽 나사
+		if !read(w, r, &q) {
+			return
+		}
+		to := q.M
+		if to == 0 {
+			to = outerRoot(q.D, q.Pitch)
+		}
+		if q.D <= 0 || q.Pitch <= 0 || q.Pitch > 6 || to <= 0 || math.Abs(to-q.D) > 2*q.Pitch {
+			reply(w, []float64{})
+			return
+		}
+		reply(w, autoCuts(q.D, to, q.Pitch))
 	})
 	api("POST /api/check", func(w http.ResponseWriter, r *http.Request) {
 		var q struct{ Code string }

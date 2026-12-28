@@ -13,6 +13,7 @@ func testMachine() Machine {
 	if err != nil {
 		panic(err)
 	}
+	a.cfg.Machines[0].ThreadMode = "g76"
 	return a.cfg.Machines[0]
 }
 func sample() Form {
@@ -95,7 +96,7 @@ func TestIDThread(t *testing.T) {
 		f.OD = []Section{{D: 45, Len: 60}}
 		f.DrillD = 16
 		f.ID = []Section{{D: 24, Len: 5}, {D: 18.5, Len: 25, CType: "C", C: 1}}
-		f.IDThreads = []IDThread{{2, 20, 1.5, 20}}
+		f.IDThreads = []IDThread{{Sec: 2, M: 20, Pitch: 1.5, Len: 20}}
 		return f
 	}
 	m := testMachine()
@@ -237,5 +238,61 @@ func TestOp2(t *testing.T) {
 	b.Stock = 55
 	if formSig(&a) == formSig(&b) {
 		t.Error("모양이 바뀌었는데 못 알아챔")
+	}
+}
+
+func TestG92(t *testing.T) {
+	m := testMachine()
+	m.ThreadMode = ""
+	f := sample()
+	code, errs, _ := generate(f, m)
+	if len(errs) > 0 || strings.Contains(code, "G76") {
+		t.Fatal(errs, code)
+	}
+	want := "G00 X54. Z5. M08\nX24.\nG92 X19.5 Z-22. F1.5\nX19.1\nX18.8\nX18.6\nX18.4\nX18.25\nX18.16\nX18.16\nG00 X54."
+	if !strings.Contains(code, want) {
+		t.Fatal(code)
+	}
+	// 안쪽
+	f.Threads, f.Grooves = nil, nil
+	f.OD, f.DrillD = []Section{{D: 45, Len: 60}}, 16
+	f.ID = []Section{{D: 24, Len: 5}, {D: 18.5, Len: 25}}
+	f.IDThreads = []IDThread{{Sec: 2, M: 20, Pitch: 1.5, Len: 20}}
+	code, errs, notes := generate(f, m)
+	want = "X17.5 M08\nZ0.\nG92 X19. Z-25. F1.5\nX19.4\nX19.7\nX19.9\nX20.\nX20.\nG00 Z5."
+	if len(errs) > 0 || !strings.Contains(code, want) || !strings.Contains(strings.Join(notes, ""), "홈이 없습니다") {
+		t.Fatal(errs, notes, code)
+	}
+	if _, _, bad, warn := normalize(code); len(bad)+len(warn) > 0 {
+		t.Fatal(bad, warn)
+	}
+	// 모든 피치: 방향이 일정하고, 최종 치수가 맞고, 스스로의 검사를 통과
+	for _, p := range []float64{0.35, 0.5, 0.7, 0.75, 0.8, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 3.5, 4, 5, 6} {
+		d := 12 * p
+		for _, e := range [][2]float64{{d, outerRoot(d, p)}, {d - p, d}} {
+			xs := autoCuts(e[0], e[1], p)
+			if s := checkCuts(xs, e[0], e[1], p, "x"); s != "" || xs[len(xs)-1] != r3(e[1]) || len(xs) > 22 {
+				t.Error(p, e, xs, s)
+			}
+			if e[0] > e[1] {
+				t.Log(p, len(xs), xs)
+			}
+		}
+	}
+	// 고친 절입표
+	f = sample()
+	f.Threads[0].Cuts = []float64{19.2, 18.6, 18.2, 18.05}
+	if code, errs, _ = generate(f, m); len(errs) > 0 || !strings.Contains(code, "G92 X19.2 Z-22. F1.5\nX18.6\nX18.2\nX18.05\nG00 X54.") {
+		t.Fatal(errs, code)
+	}
+	for _, c := range [][]float64{{20.5, 18.16}, {19.5, 19.6, 18.16}, {18.16}, {19.2, 18.9}, {19, 18, 17}, {0}} {
+		f.Threads[0].Cuts = c
+		if _, errs, _ = generate(f, m); len(errs) == 0 {
+			t.Error("막지 못함", c)
+		}
+	}
+	g := sample()
+	if s := formSig(&g); s != formSig(&f) {
+		t.Error("절입만 바뀌었는데 2차 경고")
 	}
 }
