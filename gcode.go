@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"regexp"
@@ -44,35 +45,36 @@ type Form struct {
 	Grip      float64 `json:"grip,omitempty"`      // 1차 앞면에서 조 끝까지
 	HoleReady bool    `json:"holeReady,omitempty"` // 1차에서 뚫은 구멍 그대로
 	op1       *Form
-	CHoles    []CHole    `json:"choles,omitempty"` // C축 홀·탭
-	CSkip     bool       `json:"cSkip,omitempty"`  // 홀을 빼고 선반 코드만
-	TapOn     bool       `json:"tapOn"`            // 드릴 구멍 가운데 탭
-	TapM      float64    `json:"tapM"`
-	TapP      float64    `json:"tapP"`
-	TapZ      float64    `json:"tapZ"` // 탭 끝이 들어가는 깊이
-	IDThreads []IDThread `json:"idThreads"`
-	Title     string     `json:"title"`
-	Num       int        `json:"num"`
-	Machine   int        `json:"machine"`
-	Material  string     `json:"material"`
-	Stock     float64    `json:"stock"`
-	Stick     float64    `json:"stick"` // 척에서 나온 길이
-	Bar       float64    `json:"bar"`   // 소재 전체 길이 (0 = 안 적음)
-	Face      float64    `json:"face"`  // 앞면 깎을 양
-	OD        []Section  `json:"od"`
-	DrillOn   bool       `json:"drillOn"`
-	DrillD    float64    `json:"drillD"`
-	DrillZ    float64    `json:"drillZ"`
-	ID        []Section  `json:"id"`
-	Grooves   []Groove   `json:"grooves"`
-	Threads   []Thread   `json:"threads"`
-	Cutoff    bool       `json:"cutoff"`
-	Max       float64    `json:"max"` // 최고 회전수
-	Vr        float64    `json:"vr"`
-	Fr        float64    `json:"fr"`
-	Ap        float64    `json:"ap"`
-	Vf        float64    `json:"vf"`
-	Ff        float64    `json:"ff"`
+	Easy      json.RawMessage `json:"easy,omitempty"`   // 쉬운 만들기 화면에서 넣은 값(화면용)
+	CHoles    []CHole         `json:"choles,omitempty"` // C축 홀·탭
+	CSkip     bool            `json:"cSkip,omitempty"`  // 홀을 빼고 선반 코드만
+	TapOn     bool            `json:"tapOn"`            // 드릴 구멍 가운데 탭
+	TapM      float64         `json:"tapM"`
+	TapP      float64         `json:"tapP"`
+	TapZ      float64         `json:"tapZ"` // 탭 끝이 들어가는 깊이
+	IDThreads []IDThread      `json:"idThreads"`
+	Title     string          `json:"title"`
+	Num       int             `json:"num"`
+	Machine   int             `json:"machine"`
+	Material  string          `json:"material"`
+	Stock     float64         `json:"stock"`
+	Stick     float64         `json:"stick"` // 척에서 나온 길이
+	Bar       float64         `json:"bar"`   // 소재 전체 길이 (0 = 안 적음)
+	Face      float64         `json:"face"`  // 앞면 깎을 양
+	OD        []Section       `json:"od"`
+	DrillOn   bool            `json:"drillOn"`
+	DrillD    float64         `json:"drillD"`
+	DrillZ    float64         `json:"drillZ"`
+	ID        []Section       `json:"id"`
+	Grooves   []Groove        `json:"grooves"`
+	Threads   []Thread        `json:"threads"`
+	Cutoff    bool            `json:"cutoff"`
+	Max       float64         `json:"max"` // 최고 회전수
+	Vr        float64         `json:"vr"`
+	Fr        float64         `json:"fr"`
+	Ap        float64         `json:"ap"`
+	Vf        float64         `json:"vf"`
+	Ff        float64         `json:"ff"`
 }
 type Tool struct {
 	T   int    `json:"t"`

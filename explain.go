@@ -16,6 +16,7 @@ type CodeStep struct {
 	To     int    `json:"to"`   // 마지막 줄 다음
 	Title  string `json:"title"`
 	Detail string `json:"detail"`
+	Tool   int    `json:"tool"`
 }
 
 var (
@@ -59,7 +60,7 @@ func explain(code string) []CodeStep {
 	type state struct {
 		CodeStep
 		kind, note      string
-		tool, passes    int
+		passes          int
 		speed, cycle    string
 		minZ, endX      float64
 		feed, thZ       float64
@@ -105,14 +106,14 @@ func explain(code string) []CodeStep {
 				} else if int(v)%100 == 0 { // 보정 취소
 					continue
 				}
-				if c == nil || c.tool != 0 && c.tool != tool {
+				if c == nil || c.Tool != 0 && c.Tool != tool {
 					from, title := i, "공구 작업"
 					if lastNote != "" && i-noteLine <= 6 {
 						from, title = noteLine, lastNote
 					}
 					start(from, title, "")
 				}
-				c.tool = tool
+				c.Tool = tool
 				lastNote = ""
 			case "S":
 				sText = strconv.Itoa(int(v))
@@ -170,8 +171,8 @@ func explain(code string) []CodeStep {
 	for _, c := range all {
 		var d []string
 		add := func(s string, a ...any) { d = append(d, fmt.Sprintf(s, a...)) }
-		if c.tool > 0 {
-			add("%d번 공구", c.tool)
+		if c.Tool > 0 {
+			add("%d번 공구", c.Tool)
 		}
 		if c.speed != "" {
 			add("%s", c.speed)

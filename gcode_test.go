@@ -296,3 +296,15 @@ func TestG92(t *testing.T) {
 		t.Error("절입만 바뀌었는데 2차 경고")
 	}
 }
+
+func TestEasyIsUIOnly(t *testing.T) {
+	m := testMachine()
+	f := sample()
+	a, _, _ := generate(f, m)
+	sig := formSig(&f)
+	f.Easy = []byte(`{"sh":"bar","v":{"d1":"20"}}`)
+	b, errs, _ := generate(f, m)
+	if a != b || len(errs) > 0 || formSig(&f) != sig {
+		t.Fatal("쉬운 만들기 값이 코드나 지문에 영향을 줌")
+	}
+}
