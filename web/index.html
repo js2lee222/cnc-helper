@@ -55,9 +55,12 @@ svg{width:100%;height:auto;max-height:360px;display:block;background:#fff}
 .steps button{flex:1;min-height:0;text-align:center;padding:6px 2px;border:0;border-bottom:6px solid var(--line);border-radius:0;background:none;color:var(--sub);font-size:18px;font-weight:400}
 .steps button:hover{color:var(--go)}.steps button.on{border-color:var(--go);color:var(--ink);font-weight:700}
 html{scroll-padding:12px 0 100px}
+.so{list-style:none;margin:0;padding:0}.so li{margin:0 0 8px}.so button{width:100%;text-align:left;font-weight:400;padding:10px 14px}.so small{display:block;margin-top:2px}.so button.on{border-color:var(--go);background:#e6f0fa}.so pre{margin:4px 0 0;padding:10px 14px;background:#f3f5f6;border-radius:8px;font:18px/1.45 Consolas,monospace;overflow-x:auto}
+[hidden]{display:none!important}
 .nav{position:sticky;bottom:0;z-index:2;background:var(--bg);border-top:2px solid var(--line);padding:12px 0;display:flex;gap:12px;align-items:center;justify-content:space-between}
 .nav .go{min-width:200px}.err button{min-height:44px;padding:4px 14px;margin-left:8px}
-@media(min-width:1000px){.wide main{max-width:1360px}.wz{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,42%);gap:20px;align-items:start}.wz aside{position:sticky;top:12px;max-height:calc(100vh/var(--z,1) - 110px);overflow:auto}.wz #cf svg{max-height:300px!important}#gp{display:none}}
+@media(min-width:1000px){.wide main{max-width:1360px}.wz{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,42%);gap:20px;align-items:start}.wz aside{position:sticky;top:12px;max-height:calc(100vh/var(--z,1) - 110px);overflow:auto}.wz #cf svg{max-height:300px!important}#gp{display:none}.ed aside{max-height:calc(100vh/var(--z,1) - 24px)}}
+@media(max-width:999px){.ed{display:flex;flex-direction:column}.ed>aside{order:-1}.ed>*{min-width:0}}
 @media(max-width:600px){main{padding:16px 12px 48px}.card{padding:16px 14px}.item{padding:12px}h1{font-size:27px}h2{font-size:22px}
 .grid{grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:14px 10px}.grid .w{grid-column:1/-1}.nav .go{min-width:0;flex:1}.nav{padding:10px 0}.nav span{display:none}.fz b{width:100%}.g2{grid-template-columns:repeat(auto-fit,minmax(128px,1fr))}
 .steps{gap:2px}.steps button{font-size:16px;line-height:1.3;padding:6px 0;white-space:nowrap;letter-spacing:-.4px}.steps i{display:block}
@@ -77,10 +80,10 @@ async function api(m,u,b){
   if(r.status===401&&u!=='login'){loginView();throw Error('')}
   if(!r.ok)throw Error(j.error||'오류가 났습니다');return j}
 const act=f=>async(...a)=>{try{await f(...a)}catch(e){if(e.message)alert(e.message)}};
-function show(h){document.body.classList.toggle('wide',h.includes('class="wz"'));$('#v').innerHTML=h;scrollTo(0,0)}
+function show(h){document.body.classList.toggle('wide',h.includes('class="wz'));$('#v').innerHTML=h;scrollTo(0,0)}
 function on(sel,f){document.querySelectorAll(sel).forEach(e=>e.onclick=act(()=>f(e)))}
 $('#v').addEventListener('focusin',e=>{if(e.target.matches('input[inputmode=decimal],input[inputmode=numeric]'))e.target.select()});
-$('#v').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||!e.target.matches('.wz input:not([type=checkbox])'))return;e.preventDefault();const l=[...document.querySelectorAll('.wz input:not([type=checkbox])')].filter(x=>x.offsetParent),n=l[l.indexOf(e.target)+1];(n||$('#nx')).focus()});
+$('#v').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||!e.target.matches('.wz input:not([type=checkbox])'))return;e.preventDefault();const l=[...document.querySelectorAll('.wz input:not([type=checkbox])')].filter(x=>x.offsetParent),n=l[l.indexOf(e.target)+1];(n||$('#nx'))?.focus()});
 /* 글씨 크기: 기기마다 따로 */
 const ZM=()=>innerWidth<600?[1,1.08,1.15]:[1,1.15,1.3];
 function zoom(){let z=0;try{z=+localStorage.zoom||0}catch(e){}const k=ZM()[z]||1;document.body.style.zoom=k;document.body.style.setProperty('--z',k);return z}zoom();
@@ -303,15 +306,16 @@ function drawPart(){PV=null;const el=$('#pv');if(!el)return;const f=clean(),[o,L
 /* ---------- 코드 확인·보내기 ---------- */
 function editor(){view=editor;let dirty=!cur.id||!!cur.notes;leave=()=>!dirty||confirm('저장하지 않은 내용은 사라집니다. 처음으로 갈까요?');
  show(`<h1 id="eh">코드 확인${cur.firstId?' · 2차':''}</h1><div id="lk"></div>${cur.notes?.length?`<div class="warn"><b>주의</b>${UL(cur.notes)}</div>`:''}<div id="e"></div>
- <div class="card"><label>제품 이름<input id="t" value="${E(cur.title)}"></label><p></p><label>코드<textarea id="c" spellcheck="false">${E(cur.code)}</textarea></label></div>
+ <div class="wz ed"><div><div class="card"><label>제품 이름<input id="t" value="${E(cur.title)}"></label><p></p><label>코드<textarea id="c" spellcheck="false">${E(cur.code)}</textarea></label></div>
  <div class="row"><button class="go" id="sv">저장</button>${cur.form?'<button id="fm">치수 고치기</button>':''}</div>
- <div class="card" style="margin-top:20px"><h2>기계로 보내기</h2><div class="row send"><select id="m" aria-label="보낼 기계">${S.machines.map((m,i)=>`<option value="${i}" ${i===cur.machine?'selected':''}>${E(m.name)}${m.port==='SIM'?' (연습)':m.port?'':' (연결 안 됨)'}</option>`).join('')}</select><button class="ok" id="sd">보내기</button></div></div>`);
+ <div class="card" style="margin-top:20px"><h2>기계로 보내기</h2><div class="row send"><select id="m" aria-label="보낼 기계">${S.machines.map((m,i)=>`<option value="${i}" ${i===cur.machine?'selected':''}>${E(m.name)}${m.port==='SIM'?' (연습)':m.port?'':' (연결 안 됨)'}</option>`).join('')}</select><button class="ok" id="sd">보내기</button></div></div></div>
+ <aside>${cur.form?`${cur.form.choles?.length?'<div class="card"><h2>홀 위치 <small>코드에는 들어 있지 않습니다</small></h2><div id="cf"></div></div>':''}<div class="card" id="pv"></div>`:''}<div class="card" id="st" hidden></div></aside></div>`);codePic().catch(()=>{});
  const grab=()=>{cur.title=$('#t').value||'이름 없음';cur.code=$('#c').value;cur.machine=+$('#m').value};
  link(()=>dirty,()=>save());
  let orig=cur.code;
  $('#t').oninput=()=>dirty=true;
  $('#c').oninput=()=>{dirty=true;chk()};
- let tm;const chk=()=>{clearTimeout(tm);tm=setTimeout(act(async()=>{if(!$('#c'))return;const r=await api('POST','check',{code:$('#c').value});if($('#c'))$('#e').innerHTML=(r.bad?.length?`<div class="err"><b>이대로는 보낼 수 없습니다</b>${UL(r.bad)}</div>`:'')+(r.warn?.length?`<div class="warn"><b>확인하세요</b>${UL([...r.warn.slice(0,8),...(r.warn.length>8?[`그 밖에 ${r.warn.length-8}곳`]:[])])}</div>`:'')}),300)};chk();
+ let tm;const chk=()=>{clearTimeout(tm);tm=setTimeout(act(async()=>{if(!$('#c'))return;const r=await api('POST','check',{code:$('#c').value});if($('#c'))paintSteps(r.steps||[]);if($('#c'))$('#e').innerHTML=(r.bad?.length?`<div class="err"><b>이대로는 보낼 수 없습니다</b>${UL(r.bad)}</div>`:'')+(r.warn?.length?`<div class="warn"><b>확인하세요</b>${UL([...r.warn.slice(0,8),...(r.warn.length>8?[`그 밖에 ${r.warn.length-8}곳`]:[])])}</div>`:'')}),300)};chk();
  const save=async()=>{grab();const{notes,...p}=cur;cur={...await api('POST','programs',p),notes};dirty=false;F=null;keep();if($('#lk'))await link(()=>dirty,save)};
  $('#sv').onclick=act(async()=>{await save();$('#sv').textContent='저장했습니다';setTimeout(()=>{if($('#sv'))$('#sv').textContent='저장'},2000)});
  if(cur.form)$('#fm').onclick=act(async()=>{let first;if(cur.firstId){first=(await programs()).find(p=>p.id===cur.firstId);if(!first?.form)throw Error('연결된 1차 프로그램이 보관함에 없습니다.');first.form.num=first.num}
@@ -320,6 +324,17 @@ function editor(){view=editor;let dirty=!cur.id||!!cur.notes;leave=()=>!dirty||c
   if(cur.firstId&&(await programs()).find(p=>p.id===cur.id)?.stale&&!confirm('1차 치수가 바뀐 뒤에 2차를 다시 만들지 않았습니다.\n[치수 고치기]로 2차를 다시 만드는 것이 안전합니다.\n\n그래도 보낼까요?'))return;
   const m=S.machines[cur.machine];if(!confirm(`${m.name}(으)로 O${String(r.num).padStart(4,'0')} 을 보낼까요?`+(r.warn?.length?`\n\n확인할 곳이 ${r.warn.length}군데 있습니다:\n${r.warn.slice(0,3).join('\n')}`:'')))return;
   await save();await api('POST','send',{machine:cur.machine,code:cur.code,title:cur.title});await poll();scrollTo(0,0)})}
+
+/* 코드 확인 화면의 그림: 저장된 치수로 그린다 */
+async function codePic(){const me=cur,fm=cur.form;if(!fm)return;let first;if(cur.firstId){first=(await programs()).find(p=>p.id===cur.firstId)?.form;if(cur!==me||!$('#pv'))return;if(!first){$('#pv').innerHTML='<p>연결된 1차가 없어 그림을 그릴 수 없습니다.</p>';return}}
+ const was=F,g=structuredClone(fm);for(const k of['od','id','idThreads','grooves','threads','choles'])g[k]=g[k]||[];g.first=first;F=g;
+ try{drawPart();$('#pv').insertAdjacentHTML('beforeend','<p><small>넣은 치수로 그린 그림입니다. 코드를 손으로 고쳐도 그림은 바뀌지 않습니다.</small></p>');if(g.choles.length)holes().catch(()=>{})}finally{F=was}}
+/* 가공 순서: 서버가 코드를 읽어 풀어 쓴 것. 누르면 그 부분 코드를 보여 준다 */
+function paintSteps(l){const el=$('#st'),c=$('#c');if(!el)return;el.hidden=!l.length;if(!l.length)return;
+ el.innerHTML=`<h2>가공 순서 <small>누르면 코드를 보여 줍니다</small></h2><ol class="so">${l.map((s,i)=>`<li><button data-s="${i}"><b>${i+1}. ${E(s.title)}</b><small>${E(s.detail)}</small></button></li>`).join('')}</ol>`;
+ on('[data-s]',e=>{const s=l[e.dataset.s],ls=c.value.split('\n'),was=e.classList.contains('on');document.querySelectorAll('[data-s]').forEach(b=>{b.classList.remove('on');b.parentNode.querySelector('pre')?.remove()});if(was)return;e.classList.add('on');
+  if(!matchMedia('(min-width:1000px)').matches){e.insertAdjacentHTML('afterend',`<pre>${E(ls.slice(s.from,s.to).join('\n'))}</pre>`);return}
+  const at=n=>ls.slice(0,n).reduce((a,x)=>a+x.length+1,0);c.focus({preventScroll:true});c.setSelectionRange(at(s.from),Math.min(c.value.length,at(s.to)-1));c.scrollTop=(c.scrollHeight-24)/ls.length*s.from;c.scrollIntoView({block:'nearest'})})}
 
 /* 1차 ↔ 2차 연결 줄 */
 async function link(isDirty,save){const me=cur,l=await programs();if(cur!==me||!$('#lk'))return;

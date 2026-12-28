@@ -324,7 +324,7 @@ func (a *App) handler() http.Handler {
 			return
 		}
 		_, num, bad, warn := normalize(q.Code)
-		reply(w, map[string]any{"num": num, "bad": bad, "warn": warn})
+		reply(w, map[string]any{"num": num, "bad": bad, "warn": warn, "steps": explain(q.Code)})
 	})
 	api("GET /api/programs", func(w http.ResponseWriter, r *http.Request) {
 		fs, _ := filepath.Glob(filepath.Join(a.dir, "programs", "*.json"))
