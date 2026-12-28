@@ -26,11 +26,11 @@ label.chk{display:flex;gap:12px;align-items:center;min-height:52px}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .sp{justify-content:space-between}
 .home{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
-.home button{min-height:130px;font-size:28px;text-align:left;padding:20px 24px}
-.home small{display:block;color:inherit;font-size:19px}
+.home button{min-height:130px;font-size:28px;text-align:left;padding:20px 24px;display:flex;flex-direction:column;justify-content:center;line-height:1.35}
+.home small{display:block;color:inherit;font-size:19px;margin-top:4px;text-wrap:balance}
 .steps{display:flex;gap:6px;margin-bottom:16px}
 .steps span{flex:1;text-align:center;padding:6px 2px;border-bottom:6px solid var(--line);color:var(--sub);font-size:18px}
-.steps .on{border-color:var(--go);color:var(--ink);font-weight:700}
+.steps i{font-style:normal}.steps .on{border-color:var(--go);color:var(--ink);font-weight:700}
 .item{border:2px solid var(--line);border-radius:8px;padding:14px;margin-bottom:12px}
 .err{background:#fde8e6;border:2px solid var(--bad);border-radius:8px;padding:12px 16px;margin-bottom:14px;white-space:pre-line}
 .warn{background:var(--warn);border:2px solid #d99a00;border-radius:8px;padding:12px 16px;margin-bottom:14px;white-space:pre-line}
@@ -38,14 +38,28 @@ label.chk{display:flex;gap:12px;align-items:center;min-height:52px}
 .job.done{border-color:var(--ok)}.job.error{border-color:var(--bad)}
 .job p{font-size:24px;font-weight:700;margin:4px 0 10px;white-space:pre-line}
 progress{width:100%;height:22px}
+p,small,li{text-wrap:pretty}
+input,select{font-weight:700}input::placeholder{font-weight:400;color:var(--sub)}
+label>input,label>select,label>textarea,label+select{margin-top:6px}label.chk>input{margin-top:0}
+label.chk{margin:4px 0;line-height:1.35}
+.card>:last-child,.item>:last-child{margin-bottom:0}.card>p:first-child{margin-top:0}
+.warn ul,.err ul{margin:4px 0 0;padding-left:24px;white-space:normal}.warn li,.err li{margin:4px 0}
+.sp{flex-wrap:nowrap}.sp h2,.sp b{margin:0;flex:1}.item .sp{margin-bottom:10px}.item .sp button{flex:none}
+.g3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.send select{max-width:280px;margin:0}.send button{min-width:220px}
+summary{padding:12px 0;cursor:pointer}
 svg{width:100%;height:auto;max-height:360px;display:block;background:#fff}
 .pin{font-size:44px;font-weight:700;letter-spacing:6px;font-variant-numeric:tabular-nums}
 .list button.t{border:0;text-align:left;padding:0;flex:1;font-size:22px;min-width:200px}
-@media(max-width:600px){#dg text{font-size:33px;transform:translateY(5px)}#dg.card{padding:14px 6px}.steps span{font-size:15px}.home button{min-height:96px;font-size:24px}header b{font-size:20px}header button{padding:6px 12px}}
+@media(max-width:600px){main{padding:16px 12px 48px}.card{padding:16px 14px}.item{padding:12px}h1{font-size:27px}h2{font-size:22px}
+.steps{gap:4px}.steps span{font-size:16px;line-height:1.3}.steps i{display:block}
+.home{gap:12px}.home button{min-height:92px;font-size:24px;padding:14px 18px}header{padding:10px 14px}header b{font-size:22px}header button{padding:6px 14px}
+textarea{font-size:17px;padding:10px}.send select,.send button{max-width:none;width:100%}.kid{margin-left:14px!important}button{padding:8px 16px}}
 </style></head><body>
 <header><b>선반 도우미</b><button id="homeBtn">처음으로</button></header>
 <main><div id="jobs" aria-live="polite"></div><div id="v"></div></main>
 <script>
+const UL=a=>`<ul>${a.map(x=>`<li>${E(x)}</li>`).join('')}</ul>`;
 const $=s=>document.querySelector(s), E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let S={machines:[],materials:[]}, F=null, Fid='',  cur=null, step=1, view=()=>home(), seen=+(sessionStorage.seen||0), jobs=[], leave=()=>true;
 async function api(m,u,b){
@@ -71,7 +85,7 @@ function home(){leave=()=>true;show(`<div id="up"></div><h1>무엇을 할까요?
  <button id="r">기계에서 가져오기<small>기계 안의 프로그램을 백업합니다</small></button>
  ${S.local?`<button id="p">휴대폰 연결<small>휴대폰에서 같은 화면 쓰기</small></button><button id="s">설정<small>기계 6대, 통신, 공구 번호</small></button>`:''}
  <button id="g">설치 설명서<small>케이블, 화낙 파라미터, 보내는 순서</small></button>
- ${S.local?'<button id="q" class="del">프로그램 끄기</button>':''}</div><p><small>버전 ${E(S.version)}</small></p>`);if(S.local)showUpdate();
+ </div><div class="row" style="margin-top:28px;justify-content:space-between"><small>버전 ${E(S.version)}</small>${S.local?'<button id="q" class="del">프로그램 끄기</button>':''}</div>`);if(S.local)showUpdate();
  if(F)$('#ct').onclick=()=>wizard();
  $('#n').onclick=()=>{if(F&&!confirm('만들던 치수를 지우고 새로 시작할까요?'))return;F=newForm();Fid='';cur=null;step=1;wizard()};$('#l').onclick=act(library);
  $('#w').onclick=()=>{cur={title:'',code:'O0001\n\nM30\n',machine:0};editor()};
@@ -103,21 +117,21 @@ function secs(key,name){return F[key].map((s,i)=>`<div class="item"><div class="
  ${num(`${key}.${i}.d`,'지름','파이')}${num(`${key}.${i}.len`,'길이','이 칸만')}
  ${sel(`${key}.${i}.ctype`,'앞쪽 모서리',[['','없음'],['C','C 면취'],['R','R 둥글게']])}
  ${F[key][i].ctype?num(`${key}.${i}.c`,'모서리 크기'):''}</div>
- <details ${s.ri||s.d2?'open':''}><summary style="padding:12px 0;cursor:pointer">구석 R · 테이퍼 (있을 때만)</summary><div class="grid">${num(`${key}.${i}.ri`,'안쪽 구석 R')}${num(`${key}.${i}.d2`,'테이퍼 끝 지름')}</div></details></div>`).join('')}
+ <details ${s.ri||s.d2?'open':''}><summary>구석 R · 테이퍼</summary><div class="grid">${num(`${key}.${i}.ri`,'안쪽 구석 R')}${num(`${key}.${i}.d2`,'테이퍼 끝 지름')}</div></details></div>`).join('')}
 function wizard(){view=wizard;if(F.holeReady&&!(F.first&&through(F.first,N(F.finLen))))F.holeReady=false;leave=()=>true;
  const names=['소재','바깥','안쪽','홈·나사','조건'];let b='';
  if(step===1&&F.first)b=op2Step1();else if(step===1)b=`<h1>기계와 소재</h1><div class="card grid">
   <label>제품 이름<input data-p="title" value="${E(F.title)}" placeholder="예: 부시 A"></label>${num('num','프로그램 번호','O 뒤 숫자')}
   ${sel('machine','보낼 기계',S.machines.map((m,i)=>[i,m.name]))}${sel('material','재질',S.materials.map(m=>[m.name,m.name]))}</div>
-  <div class="card grid">${num('stock','소재 지름','파이')}${num('stick','소재 길이','척 밖으로 나온 부분')}${num('face','앞면 깎을 양','mm')}${num('bar','소재 전체 길이','안 적어도 됩니다')}</div><div class="card" id="dg"></div>`;
+  <div class="card grid">${num('stock','소재 지름','파이')}${num('stick','소재 길이','척 밖으로 나온 부분')}${num('face','앞면 깎을 양','mm')}${num('bar','소재 전체 길이','생략 가능')}</div><div class="card" id="dg"></div>`;
  if(step===2)b=`<h1>바깥 모양</h1><p>${F.first?'뒤집은 뒤의 <b>새 앞면(오른쪽)</b>부터 척 쪽으로 넣으세요. 초록색이 1차에서 깎은 모양입니다.':'오른쪽(앞면)부터 척 쪽으로 차례대로 넣으세요.'}</p><div class="card">${secs('od','바깥')}<button data-add="od">+ 칸 더하기</button></div>`;
  if(step===3)b=`<h1>안쪽 구멍</h1><p>구멍이 없으면 바로 [다음]을 누르세요.</p><div class="card">${F.first&&through(F.first,N(F.finLen))?`<label class="chk"><input type="checkbox" data-p="holeReady" ${F.holeReady?'checked':''}>1차에서 뚫은 ${F.first.drillD}파이 구멍을 그대로 씁니다</label>`:''}${F.holeReady?'':`<label class="chk"><input type="checkbox" data-p="drillOn" ${F.drillOn?'checked':''}>${F.first?'2차에서 드릴을 넣습니다':'드릴 구멍이 있습니다'}</label>`}
   ${F.drillOn||F.holeReady?`${F.holeReady?'':`<div class="grid">${num('drillD','드릴 지름','파이')}${num('drillZ','드릴 깊이','앞면에서')}</div>`}</div><div class="card"><label class="chk"><input type="checkbox" data-p="tapOn" ${F.tapOn?'checked':''}>이 구멍에 탭을 냅니다</label>${F.tapOn?`<div class="grid">${num('tapM','탭 지름','M 뒤 숫자')}${num('tapP','피치')}${num('tapZ','탭 깊이','앞면에서 탭 끝까지')}</div><p id="th"></p>`:''}</div><div class="card"><h2>안쪽 넓히기 (보링)</h2><p>앞면의 넓은 곳부터 넣으세요.</p>${secs('id','안쪽')}<button data-add="id">+ 보링 칸 더하기</button></div><div class="card"><h2>안쪽 나사</h2>${F.id.length?F.idThreads.map((t,i)=>`<div class="item"><div class="row sp"><b>안쪽 나사 ${i+1}</b><button class="del" data-rm="idThreads.${i}">지우기</button></div><div class="grid">${sel(`idThreads.${i}.sec`,'나사 낼 곳',F.id.map((s,k)=>[k+1,`안쪽 ${k+1}번째 칸`]))}${num(`idThreads.${i}.m`,'나사 지름','M 뒤 숫자')}${num(`idThreads.${i}.pitch`,'피치')}${num(`idThreads.${i}.len`,'나사 길이')}</div><p data-hint="${i}"></p></div>`).join('')+'<button data-add="idThreads">+ 안쪽 나사 더하기</button>':'<p>안쪽 나사를 내려면 먼저 위에서 보링 칸을 더하세요.</p>'}`:''}</div>`;
  if(step===4)b=`<h1>홈 · 나사 · 절단</h1><div class="card"><h2>홈</h2>${F.grooves.map((g,i)=>`<div class="item"><div class="row sp"><b>홈 ${i+1}</b><button class="del" data-rm="grooves.${i}">지우기</button></div><div class="grid">${num(`grooves.${i}.z`,'앞면에서 홈 시작까지')}${num(`grooves.${i}.w`,'홈 폭')}${num(`grooves.${i}.d`,'홈 바닥 지름')}</div></div>`).join('')}<button data-add="grooves">+ 홈 더하기</button></div>
   <div class="card"><h2>바깥 나사</h2>${F.threads.map((t,i)=>`<div class="item"><div class="row sp"><b>나사 ${i+1}</b><button class="del" data-rm="threads.${i}">지우기</button></div><div class="grid">${sel(`threads.${i}.sec`,'나사 낼 곳',F.od.map((s,k)=>[k+1,`바깥 ${k+1}번째 칸 (${s.d}파이)`]))}${num(`threads.${i}.pitch`,'피치')}${num(`threads.${i}.len`,'나사 길이')}</div></div>`).join('')}<button data-add="threads">+ 나사 더하기</button></div>
   ${F.first?'':`<div class="card"><label class="chk"><input type="checkbox" data-p="cutoff" ${F.cutoff?'checked':''}>마지막에 잘라내기(절단)</label></div>`}`;
- if(step===5)b=`<h1>가공 조건</h1><p>재질에 맞춰 넣어 둔 시작값입니다. 평소 쓰시는 값으로 바꾸셔도 됩니다.</p><div class="card grid">${num('max','최고 회전수','rpm')}${num('vr','황삭 속도','m/분')}${num('fr','황삭 이송','mm/회전')}${num('ap','황삭 절입','한쪽 mm')}${num('vf','정삭 속도','m/분')}${num('ff','정삭 이송','mm/회전')}</div>`;
- show(`<div class="steps">${names.map((x,i)=>`<span class="${i+1===step?'on':''}">${i+1} ${x}</span>`).join('')}</div><div id="e"></div>${b}
+ if(step===5)b=`<h1>가공 조건</h1><p>재질에 맞춰 넣어 둔 시작값입니다. 평소 쓰시는 값으로 바꾸셔도 됩니다.</p><div class="card grid g3">${num('max','최고 회전수','rpm')}${num('vr','황삭 속도','m/분')}${num('fr','황삭 이송','mm/회전')}${num('ap','황삭 절입','한쪽 mm')}${num('vf','정삭 속도','m/분')}${num('ff','정삭 이송','mm/회전')}</div>`;
+ show(`<div class="steps">${names.map((x,i)=>`<span class="${i+1===step?'on':''}"><i>${i+1}</i> ${x}</span>`).join('')}</div><div id="e"></div>${b}
  ${step>1||F.first?'<div class="card" id="pv"></div>':''}
  <div class="row sp">${step>1?'<button id="bk">이전</button>':'<span></span>'}<button class="go" id="nx" style="min-width:200px">${step<5?'다음':F.first?'2차 코드 만들기':'코드 만들기'}</button></div>`);
  draw();
@@ -137,10 +151,10 @@ function wizard(){view=wizard;if(F.holeReady&&!(F.first&&through(F.first,N(F.fin
   const r=await api('POST','generate',clean());if(r.errors?.length)return errs(r.errors);
   cur={id:Fid,title:F.title||'이름 없음',code:r.code,form:clean(),machine:+F.machine,notes:r.notes,firstId:F.firstId,firstSig:r.firstSig};editor()})}
 function op2Step1(){const a=F.first;return`<h1>2차 가공 · 뒤집어 물리기</h1><p>1차 <b>${O(a.num)} ${E(F.title)}</b> 에 연결됩니다. 소재 지름 ${a.stock}파이와 1차 모양은 그대로 가져왔습니다.</p>
-  <div class="card grid"><label>제품 이름<input data-p="title" value="${E(F.title)}"></label>${num('num','2차 프로그램 번호','1차와 다르게')}
+  <div class="card grid"><label>제품 이름<input data-p="title" value="${E(F.title)}"></label>${num('num','2차 프로그램 번호')}
   ${sel('machine','보낼 기계',S.machines.map((m,i)=>[i,m.name]))}${sel('material','재질',S.materials.map(m=>[m.name,m.name]))}</div>
   <div class="card"><div class="grid">${num('bar','1차 끝난 뒤 길이','재서 넣기')}${num('finLen','완성 전체 길이','도면 치수')}${num('grip','물리는 깊이','1차 앞면~조 끝')}</div><p id="o2"></p></div>`}
-function errs(l){$('#e').innerHTML=`<div class="err" role="alert"><b>확인해 주세요</b>\n${l.map(E).join('\n')}</div>`;scrollTo(0,0)}
+function errs(l){$('#e').innerHTML=`<div class="err" role="alert"><b>확인해 주세요</b>${UL(l)}</div>`;scrollTo(0,0)}
 function clean(){const s=x=>({d:N(x.d),len:N(x.len),ctype:x.ctype,c:x.ctype?N(x.c):0,ri:N(x.ri),d2:N(x.d2)}),o={...F};
  for(const k of['tapM','tapP','tapZ','stock','stick','bar','face','drillD','drillZ','max','vr','fr','ap','vf','ff'])o[k]=N(F[k]);o.num=Math.trunc(N(F.num));o.machine=+F.machine;
  o.od=F.od.map(s);o.id=F.drillOn?F.id.map(s):[];o.idThreads=o.id.length?F.idThreads.map(t=>({sec:+t.sec,m:N(t.m),pitch:N(t.pitch),len:N(t.len)})):[];o.grooves=F.grooves.map(g=>({z:N(g.z),w:N(g.w),d:N(g.d)}));o.threads=F.threads.map(t=>({sec:+t.sec,pitch:N(t.pitch),len:N(t.len)}));if(F.first){const r=v=>+v.toFixed(3);o.finLen=N(F.finLen);o.grip=N(F.grip);o.stock=F.first.stock;o.face=r(o.bar-o.finLen);o.stick=r(o.finLen-o.grip);o.cutoff=false;
@@ -165,15 +179,17 @@ function outline(ss,sg){const p=[];let z=0;for(const s of ss){if(!(s.d>0&&s.len>
   const e=z+s.len;if(s.d2)p.push([e,s.d2/2]);else if(s.ri){p.push([e-s.ri,s.d/2]);p.push([e,s.d/2+sg*s.ri,s.ri,sg>0?1:0])}else p.push([e,s.d/2]);z=e}return[p,z]}
 /* 1단계 그림: 길이를 어디서 어디까지 재는지 (비율은 고정) */
 function stockPic(){const el=$('#dg');if(!el)return;const f=clean(),mm=v=>v>0?+v.toFixed(3)+'mm':'?',grip=f.bar-f.stick-f.face,fc=f.face>0,end=fc?880:850;
- const dim=(a,b,y,t,c)=>`<path d="M${a} ${y-12}V${y+12}M${b} ${y-12}V${y+12}M${a} ${y}H${b}M${a+12} ${y-7}L${a} ${y}L${a+12} ${y+7}M${b-12} ${y-7}L${b} ${y}L${b-12} ${y+7}" fill="none" stroke="${c}" stroke-width="3"/><text x="${(a+b)/2}" y="${y+30}" text-anchor="middle" font-size="24" font-weight="700" fill="${c}">${t}</text>`;
- el.innerHTML=`<h2>어디를 재나요?</h2><svg viewBox="0 0 1000 400" role="img" aria-label="소재 길이 재는 곳: 척 조 끝에서 깎고 난 앞면까지">
- <rect x="60" y="30" width="110" height="220" fill="#7d8b98"/><rect x="170" y="50" width="130" height="50" fill="#51606e"/><rect x="170" y="180" width="130" height="50" fill="#51606e"/>
- <text x="115" y="148" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">척</text><text x="235" y="83" text-anchor="middle" font-size="22" fill="#fff">조</text>
- <rect x="190" y="100" width="${end-190}" height="80" fill="#a9c4dd" stroke="#16202a" stroke-width="2"/>${fc?`<rect x="850" y="100" width="30" height="80" fill="#f2b8b3" stroke="#b3261e" stroke-width="2"/><text x="865" y="85" text-anchor="middle" font-size="22" fill="#b3261e">앞면 깎을 양 ${mm(f.face)}</text>`:''}
- <text x="575" y="149" text-anchor="middle" font-size="24">소재 ${f.stock>0?mm(f.stock).replace('mm','파이'):''}</text>
- <path d="M300 180V290M850 180V290" stroke="#0b5cad" stroke-dasharray="6 5" stroke-width="2"/>${dim(300,850,270,'소재 길이 (척 밖으로 나온 부분) '+mm(f.stick),'#0b5cad')}
- ${dim(190,end,345,'소재 전체 길이 '+(f.bar>0?mm(f.bar):'(안 적어도 됨)'),'#51606e')}</svg>
- <p>척 <b>조 끝</b>에서 <b>깎고 난 앞면</b>까지 잽니다.${f.bar>0&&f.stick>0?(grip>0?` 척에 물린 길이는 <b>${mm(grip)}</b>입니다.`:' <b style="color:var(--bad)">전체 길이가 너무 짧습니다. 치수를 확인하세요.</b>'):''}</p>`}
+ const m=innerWidth<600,q=m?{w:560,c:8,cw:62,j:70,jw:80,b:84,z:480,e:fc?500:480,f:30}:{w:1000,c:60,cw:110,j:170,jw:130,b:190,z:850,e:end,f:24};
+ const dim=(a,b,y,t,c)=>`<path d="M${a} ${y-12}V${y+12}M${b} ${y-12}V${y+12}M${a} ${y}H${b}M${a+12} ${y-7}L${a} ${y}L${a+12} ${y+7}M${b-12} ${y-7}L${b} ${y}L${b-12} ${y+7}" fill="none" stroke="${c}" stroke-width="3"/><text x="${(a+b)/2}" y="${y+q.f+6}" text-anchor="middle" font-size="${q.f}" font-weight="700" fill="${c}">${t}</text>`,
+  t1=m?'① '+mm(f.stick):'소재 길이 (척 밖으로 나온 부분) '+mm(f.stick),t2=m?'② '+(f.bar>0?mm(f.bar):'생략 가능'):'소재 전체 길이 '+(f.bar>0?mm(f.bar):'(생략 가능)');
+ el.innerHTML=`<h2>어디를 재나요?</h2><svg viewBox="0 0 ${q.w} 400" role="img" aria-label="소재 길이 재는 곳: 척 조 끝에서 깎고 난 앞면까지">
+ <rect x="${q.c}" y="30" width="${q.cw}" height="220" fill="#7d8b98"/><rect x="${q.j}" y="50" width="${q.jw}" height="50" fill="#51606e"/><rect x="${q.j}" y="180" width="${q.jw}" height="50" fill="#51606e"/>
+ <text x="${q.c+q.cw/2}" y="150" text-anchor="middle" font-size="${q.f+2}" font-weight="700" fill="#fff">척</text><text x="${q.j+q.jw/2}" y="85" text-anchor="middle" font-size="${q.f}" fill="#fff">조</text>
+ <rect x="${q.b}" y="100" width="${q.e-q.b}" height="80" fill="#a9c4dd" stroke="#16202a" stroke-width="2"/>${fc?`<rect x="${q.z}" y="100" width="${q.e-q.z}" height="80" fill="#f2b8b3" stroke="#b3261e" stroke-width="2"/><text x="${m?q.w-4:865}" y="86" text-anchor="${m?'end':'middle'}" font-size="${q.f}" fill="#b3261e">${m?'앞면':'앞면 깎을 양'} ${mm(f.face)}</text>`:''}
+ <text x="${(q.j+q.jw+q.z)/2}" y="150" text-anchor="middle" font-size="${q.f}">소재 ${f.stock>0?mm(f.stock).replace('mm','파이'):''}</text>
+ <path d="M${q.j+q.jw} 180V290M${q.z} 180V290" stroke="#0b5cad" stroke-dasharray="6 5" stroke-width="2"/>${dim(q.j+q.jw,q.z,270,t1,'#0b5cad')}
+ ${dim(q.b,q.e,345,t2,'#51606e')}</svg>
+ ${m?'<p><b style="color:var(--go)">① 소재 길이</b> (척 밖으로 나온 부분)<br><b style="color:var(--sub)">② 소재 전체 길이</b></p>':''} <p>척 <b>조 끝</b>에서 <b>깎고 난 앞면</b>까지 잽니다.${f.bar>0&&f.stick>0?(grip>0?` 척에 물린 길이는 <b>${mm(grip)}</b>입니다.`:' <b style="color:var(--bad)">전체 길이가 너무 짧습니다. 치수를 확인하세요.</b>'):''}</p>`}
 const COARSE={3:.5,4:.7,5:.8,6:1,8:1.25,10:1.5,12:1.75,14:2,16:2,18:2.5,20:2.5,22:2.5,24:3};
 function hints(){const q=$('#o2');if(q){const f=clean(),ok=f.bar>0&&f.finLen>0&&f.grip>0;const[d,l]=ok?gripOf(F.first,f.grip):[0,0];
   q.innerHTML=!ok?'세 가지를 넣으면 나머지는 자동으로 계산합니다.':f.face<0||f.stick<=0?'<b style="color:var(--bad)">길이가 서로 맞지 않습니다. 치수를 확인하세요.</b>':`앞면 깎을 양 <b>${f.face}mm</b> · 척 밖으로 나온 길이 <b>${f.stick}mm</b> (자동 계산)<br>1차 쪽 <b>${d}파이</b>를 <b>${l}mm</b> 물립니다.${l<8?' <b style="color:var(--bad)">물리는 길이가 짧습니다.</b>':''}`}
@@ -185,7 +201,7 @@ function hints(){const q=$('#o2');if(q){const f=clean(),ok=f.bar>0&&f.finLen>0&&
  e.innerHTML=!(m>0&&p>0&&w>0)?'':d<m-1.0825*p-.05||d>m-.8*p?`<b style="color:var(--bad)">안쪽 ${t.sec}번째 칸 지름을 ${w} 정도로 바꿔 주세요.</b> 지금은 ${d||'비어 있음'}입니다.`:`나사 내기 전 안지름은 ${w} 정도가 맞습니다. 지금 ${d}: 괜찮습니다.`})}
 function draw(){stockPic();hints();const el=$('#pv');if(!el)return;const f=clean(),[o,L]=outline(f.od,1);A=F.first,T=f.finLen;if(!o.length&&!(A&&f.stick>0&&T>0)){el.innerHTML='<p>지름과 길이를 넣으면 여기에 모양이 그려집니다.</p>';return}
  const R=Math.max(f.stock/2,...o.map(p=>p[1])),W=1000,H=400,ck=f.stick>0&&f.stock>0,two=A&&ck,gd=two?gripOf(A,f.grip)[0]:f.stock,cw=f.cutoff?+S.machines[f.machine]?.cutW||0:0,gap=+(f.stick-L-cw).toFixed(3),near=ck&&gap<5,
-  J=two?f.grip:ck?Math.max(f.stick*.18,f.stock*.35):0,B=two?f.stock*.25:J*.7,Rj=ck?Math.max(R,gd*.5+f.stock*.28):R,zEnd=ck?Math.max(f.stick,L+cw)+J+B:Math.max(L*1.1,L+cw),k=Math.min((W-110)/zEnd,(H-110)/(2*Rj)),x0=W-80,V=Math.max(0,Math.min(W-420,x0-zEnd*k-24)),y0=H/2+12,X=z=>(x0-z*k).toFixed(1),Y=(r,m)=>(y0-m*r*k).toFixed(1);
+  J=two?f.grip:ck?Math.max(f.stick*.18,f.stock*.35):0,B=two?f.stock*.25:J*.7,Rj=ck?Math.max(R,gd*.5+f.stock*.28):R,zEnd=ck?Math.max(f.stick,L+cw)+J+B:Math.max(L*1.1,L+cw),k=Math.min((W-110)/zEnd,(H-110)/(2*Rj)),x0=W-80,V=Math.max(0,Math.min(W-420,x0-zEnd*k-24)),fs=+Math.min(48,Math.max(20,17/Math.min(.9,((el.clientWidth||800)-30)/(W-V)))).toFixed(1),y0=H/2+12,X=z=>(x0-z*k).toFixed(1),Y=(r,m)=>(y0-m*r*k).toFixed(1);
  const path=(p,m)=>p.map((q,i)=>i===0?`${X(q[0])} ${Y(q[1],m)}`:q[2]?`A${q[2]*k} ${q[2]*k} 0 0 ${m>0?q[3]:1-q[3]} ${X(q[0])} ${Y(q[1],m)}`:`L${X(q[0])} ${Y(q[1],m)}`).join(' ');
  const half=(p,z,m)=>`M${X(0)} ${y0} L${path(p,m)} L${X(z)} ${y0} Z`;
  const L1=A?A.od.reduce((a,b)=>a+b.len,0):0,sz=two?Math.max(0,T-L1):ck?f.stick+J:zEnd;
@@ -200,26 +216,26 @@ function draw(){stockPic();hints();const el=$('#pv');if(!el)return;const f=clean
   return h};
  if(two){const[p1,l1]=outline(A.od,1);h+=`<clipPath id="cp"><rect x="0" y="0" width="${X(0)}" height="${H}"/></clipPath><g clip-path="url(#cp)"><g transform="translate(${(2*x0-T*k).toFixed(1)} 0) scale(-1 1)">${part(A,p1,l1,'#bfd3ae')}</g></g>`}
  h+=part(f,o,L,'#a9c4dd');
- let z=0;f.od.forEach((s,i)=>{if(!(s.d>0&&s.len>0))return;h+=`<text x="${X(z+s.len/2)}" y="24" text-anchor="middle" font-size="22" font-weight="700">${i+1}</text>`;z+=s.len});
+ let z=0;f.od.forEach((s,i)=>{if(!(s.d>0&&s.len>0))return;h+=`<text x="${X(z+s.len/2)}" y="${fs+3}" text-anchor="middle" font-size="${fs}" font-weight="700">${i+1}</text>`;z+=s.len});
  if(cw>0)h+=`<rect x="${X(L+cw)}" y="${Y(f.stock/2,1)}" width="${cw*k}" height="${f.stock*k}" fill="#f2a59e" stroke="#b3261e"/>`;
  if(ck){const c=near?'#b3261e':'#51606e',jh=f.stock*.28*k,xj=x0-(f.stick+J)*k,w=J*k,b=B*k;
-  h+=`<rect x="${xj-b}" y="${Y(Rj,1)}" width="${b}" height="${2*Rj*k}" fill="#7d8b98"/><rect x="${xj}" y="${y0-gd/2*k-jh}" width="${w}" height="${jh}" fill="${c}"/><rect x="${xj}" y="${y0+gd/2*k}" width="${w}" height="${jh}" fill="${c}"/><text x="${xj-b/2}" y="${y0-12}" text-anchor="middle" font-size="24" font-weight="700" fill="#fff" stroke="#51606e" stroke-width="4" paint-order="stroke">척</text>`;
+  h+=`<rect x="${xj-b}" y="${Y(Rj,1)}" width="${b}" height="${2*Rj*k}" fill="#7d8b98"/><rect x="${xj}" y="${y0-gd/2*k-jh}" width="${w}" height="${jh}" fill="${c}"/><rect x="${xj}" y="${y0+gd/2*k}" width="${w}" height="${jh}" fill="${c}"/><text x="${xj-b/2}" y="${y0-12}" text-anchor="middle" font-size="${Math.min(fs+2,Math.max(24,b*.95))}" font-weight="700" fill="#fff" stroke="#51606e" stroke-width="4" paint-order="stroke">척</text>`;
   if(gap>0){const a=x0-f.stick*k,e=x0-(L+cw)*k,y=y0+f.stock/2*k+16;h+=`<path d="M${a} ${y-8}V${y+8}M${e} ${y-8}V${y+8}M${a} ${y}H${e}" stroke="${near?'#b3261e':'#17713a'}" stroke-width="4"/>`}}
- h+=`<path d="M${V+6} ${y0}H${W-20}" stroke="#b3261e" stroke-dasharray="20 5 4 5"/><text x="${W-60}" y="${H-12}" font-size="20">앞면</text><text x="${V+8}" y="${H-12}" font-size="20">척 쪽</text></svg>`;
- el.innerHTML=`<h2>제품 모양 <small>길이 합계 ${+L.toFixed(3)}mm ${two?'· 초록은 1차에서 깎은 모양, 파랑은 2차':'· 점선은 소재'}${cw?' · 붉은 띠는 절단 자리':''}</small></h2>`+h+(ck?gap<=0?`<p><b style="color:var(--bad)">척과 부딪힙니다. ${two?`물리는 깊이나 2차 길이를 ${+(5-gap).toFixed(3)}mm 이상 줄여야 합니다.`:`소재를 ${+(5-gap).toFixed(3)}mm 이상 더 빼서 물려야 합니다.`}</b></p>`:near?`<p><b style="color:var(--bad)">척까지 ${gap}mm밖에 남지 않습니다. 5mm 이상 남아야 합니다.</b></p>`:`<p>${cw?'절단 자리':two?'2차 끝':'제품 끝'}에서 척까지 <b>${gap}mm</b> 남습니다. <small>척과 조의 두께·높이는 실제와 다릅니다.</small></p>`:'')}
+ h+=`<path d="M${V+6} ${y0}H${W-20}" stroke="#b3261e" stroke-dasharray="20 5 4 5"/><text x="${W-6}" y="${H-10}" text-anchor="end" font-size="${fs}">앞면</text><text x="${V+6}" y="${H-10}" font-size="${fs}">척 쪽</text></svg>`;
+ el.innerHTML=`<h2>제품 모양 <small>${L?`길이 합계 ${+L.toFixed(3)}mm `:''}${two?(L?'· ':'')+'초록은 1차에서 깎은 모양, 파랑은 2차':'· 점선은 소재'}${cw?' · 붉은 띠는 절단 자리':''}</small></h2>`+h+(ck?gap<=0?`<p><b style="color:var(--bad)">척과 부딪힙니다. ${two?`물리는 깊이나 2차 길이를 ${+(5-gap).toFixed(3)}mm 이상 줄여야 합니다.`:`소재를 ${+(5-gap).toFixed(3)}mm 이상 더 빼서 물려야 합니다.`}</b></p>`:near?`<p><b style="color:var(--bad)">척까지 ${gap}mm밖에 남지 않습니다. 5mm 이상 남아야 합니다.</b></p>`:`<p>${cw?'절단 자리':two?'2차 끝':'제품 끝'}에서 척까지 <b>${gap}mm</b> 남습니다. <small>척과 조의 두께·높이는 실제와 다릅니다.</small></p>`:'')}
 
 /* ---------- 코드 확인·보내기 ---------- */
 function editor(){view=editor;let dirty=!cur.id||!!cur.notes;leave=()=>!dirty||confirm('저장하지 않은 내용은 사라집니다. 처음으로 갈까요?');
- show(`<div id="lk"></div><h1 id="eh">코드 확인${cur.firstId?' · 2차':''}</h1>${cur.notes?.length?`<div class="warn"><b>주의</b>\n${cur.notes.map(E).join('\n')}</div>`:''}<div id="e"></div>
+ show(`<h1 id="eh">코드 확인${cur.firstId?' · 2차':''}</h1><div id="lk"></div>${cur.notes?.length?`<div class="warn"><b>주의</b>${UL(cur.notes)}</div>`:''}<div id="e"></div>
  <div class="card"><label>제품 이름<input id="t" value="${E(cur.title)}"></label><p></p><label>코드<textarea id="c" spellcheck="false">${E(cur.code)}</textarea></label></div>
  <div class="row"><button class="go" id="sv">저장</button>${cur.form?'<button id="fm">치수 고치기</button>':''}</div>
- <div class="card" style="margin-top:20px"><h2>기계로 보내기</h2><div class="row"><select id="m" aria-label="보낼 기계" style="max-width:260px">${S.machines.map((m,i)=>`<option value="${i}" ${i===cur.machine?'selected':''}>${E(m.name)}${m.port==='SIM'?' (연습)':m.port?'':' (연결 안 됨)'}</option>`).join('')}</select><button class="ok" id="sd" style="min-width:220px">보내기</button></div></div>`);
+ <div class="card" style="margin-top:20px"><h2>기계로 보내기</h2><div class="row send"><select id="m" aria-label="보낼 기계">${S.machines.map((m,i)=>`<option value="${i}" ${i===cur.machine?'selected':''}>${E(m.name)}${m.port==='SIM'?' (연습)':m.port?'':' (연결 안 됨)'}</option>`).join('')}</select><button class="ok" id="sd">보내기</button></div></div>`);
  const grab=()=>{cur.title=$('#t').value||'이름 없음';cur.code=$('#c').value;cur.machine=+$('#m').value};
  link(()=>dirty,()=>save());
  let orig=cur.code;
  $('#t').oninput=()=>dirty=true;
  $('#c').oninput=()=>{dirty=true;chk()};
- let tm;const chk=()=>{clearTimeout(tm);tm=setTimeout(act(async()=>{if(!$('#c'))return;const r=await api('POST','check',{code:$('#c').value});if($('#c'))$('#e').innerHTML=(r.bad?.length?`<div class="err"><b>이대로는 보낼 수 없습니다</b>\n${r.bad.map(E).join('\n')}</div>`:'')+(r.warn?.length?`<div class="warn"><b>확인하세요</b>\n${r.warn.slice(0,8).map(E).join('\n')}${r.warn.length>8?`\n그 밖에 ${r.warn.length-8}곳`:''}</div>`:'')}),300)};chk();
+ let tm;const chk=()=>{clearTimeout(tm);tm=setTimeout(act(async()=>{if(!$('#c'))return;const r=await api('POST','check',{code:$('#c').value});if($('#c'))$('#e').innerHTML=(r.bad?.length?`<div class="err"><b>이대로는 보낼 수 없습니다</b>${UL(r.bad)}</div>`:'')+(r.warn?.length?`<div class="warn"><b>확인하세요</b>${UL([...r.warn.slice(0,8),...(r.warn.length>8?[`그 밖에 ${r.warn.length-8}곳`]:[])])}</div>`:'')}),300)};chk();
  const save=async()=>{grab();const{notes,...p}=cur;cur={...await api('POST','programs',p),notes};dirty=false;F=null;if($('#lk'))await link(()=>dirty,save)};
  $('#sv').onclick=act(async()=>{await save();$('#sv').textContent='저장했습니다';setTimeout(()=>{if($('#sv'))$('#sv').textContent='저장'},2000)});
  if(cur.form)$('#fm').onclick=act(async()=>{let first;if(cur.firstId){first=(await programs()).find(p=>p.id===cur.firstId);if(!first?.form)throw Error('연결된 1차 프로그램이 보관함에 없습니다.');first.form.num=first.num}
@@ -234,14 +250,15 @@ async function link(isDirty,save){const me=cur,l=await programs();if(cur!==me||!
  const a=cur.firstId?l.find(p=>p.id===cur.firstId):null,b=cur.firstId?null:cur.id?l.find(p=>p.firstId===cur.id):null,box=$('#lk');
  const go=p=>{if(isDirty()&&!confirm('저장하지 않은 내용은 사라집니다. 넘어갈까요?'))return;cur=p;editor()};
  if(cur.firstId){const stale=l.find(p=>p.id===cur.id)?.stale&&!cur.notes;
-  box.innerHTML=`<div class="row" style="margin-bottom:12px">${a?`<button id="g1">1차 ${O(a.num)}</button>`:'<b style="color:var(--bad)">연결된 1차가 보관함에 없습니다</b>'}<button class="go" disabled style="opacity:1">2차 (지금 화면)</button></div>${stale?'<div class="warn"><b>1차 치수가 바뀌었습니다</b>\n이 2차는 예전 1차에 맞춘 코드입니다. [치수 고치기]로 들어가 다시 만들어 주세요.</div>':''}`;if(a)$('#g1').onclick=()=>go(a)}
- else if(b){$('#eh').textContent='코드 확인 · 1차';box.innerHTML=`<div class="row" style="margin-bottom:12px"><button class="go" disabled style="opacity:1">1차 (지금 화면)</button><button id="g2">2차 ${O(b.num)}${b.stale?' · 다시 만들어야 함':''}</button></div>`;$('#g2').onclick=()=>go(b)}
- else{box.innerHTML='<div class="row" style="margin-bottom:12px"><button id="mk">저장하고 2차 만들기 (뒤집어서 반대쪽)</button></div>';$('#mk').onclick=act(async()=>{await save();const p=(await programs()).find(p=>p.id===cur.id);newSecond(p)})}}
+  box.innerHTML=`<div class="row" style="margin-bottom:12px">${a?`<button id="g1">1차 ${O(a.num)}</button>`:'<b style="color:var(--bad)">연결된 1차가 보관함에 없습니다</b>'}<button class="go" disabled aria-current="page" style="opacity:1">2차${cur.num?' '+O(cur.num):''}</button></div>${stale?'<div class="warn"><b>1차 치수가 바뀌었습니다</b>\n이 2차는 예전 1차에 맞춘 코드입니다. [치수 고치기]로 들어가 다시 만들어 주세요.</div>':''}`;if(a)$('#g1').onclick=()=>go(a)}
+ else if(b){$('#eh').textContent='코드 확인 · 1차';box.innerHTML=`<div class="row" style="margin-bottom:12px"><button class="go" disabled aria-current="page" style="opacity:1">1차 ${O(cur.num)}</button><button id="g2">2차 ${O(b.num)}${b.stale?' · 다시 만들어야 함':''}</button></div>`;$('#g2').onclick=()=>go(b)}
+ else{box.innerHTML='<div class="row" style="margin-bottom:12px"><button id="mk">저장하고 2차 만들기</button><small>뒤집어서 반대쪽을 깎을 때</small></div>';$('#mk').onclick=act(async()=>{await save();const p=(await programs()).find(p=>p.id===cur.id);newSecond(p)})}}
 
+const when=t=>{const d=new Date(t),o={month:'long',day:'numeric',hour:'numeric',minute:'2-digit'};if(d.getFullYear()!==new Date().getFullYear())o.year='numeric';return d.toLocaleString('ko-KR',o)};
 async function library(){leave=()=>true;const l=await api('GET','programs');show(`<h1>보관함</h1>${l.length?`<input id="q" aria-label="찾기" placeholder="이름이나 번호로 찾기"><p></p>`:'<div class="card">아직 저장한 프로그램이 없습니다.</div>'}<div class="list" id="li"></div>`);
  const paint=()=>{const q=($('#q')?.value||'').toLowerCase();const hit=p=>(p.title+' '+O(p.num)).toLowerCase().includes(q),ix=p=>[p,l.indexOf(p)],kids=p=>l.filter(c=>c.firstId===p.id),rows=[];
  for(const p of l){if(p.firstId&&l.some(a=>a.id===p.firstId))continue;const k=kids(p);if(hit(p)||k.some(hit)){rows.push([...ix(p),k.length?'1차':p.firstId?'2차 · 1차 없음':'']);k.forEach(c=>rows.push([...ix(c),c.stale?'2차 · 다시 만들어야 함':'2차']))}}
- $('#li').innerHTML=rows.map(([p,i,tag])=>`<div class="card row" ${tag.startsWith('2차')&&!tag.includes('없음')?'style="margin-left:32px;margin-top:-8px;border-left:8px solid var(--go)"':''}>${tag?`<b class="tag" ${tag.includes('다시')?'style="color:var(--bad)"':''}>${tag}</b>`:''}<button class="t" data-o="${i}">O${String(p.num).padStart(4,'0')} ${E(p.title)}<br><small>${E(S.machines[p.machine]?.name)} · ${new Date(p.updated).toLocaleString('ko-KR',{dateStyle:'medium',timeStyle:'short'})}</small></button>${p.firstId?'':`<button data-cp="${i}">복사</button>`}<button class="del" data-d="${i}">지우기</button></div>`).join('');
+ $('#li').innerHTML=rows.map(([p,i,tag])=>`<div class="card row ${tag.startsWith('2차')&&!tag.includes('없음')?'kid':''}" ${tag.startsWith('2차')&&!tag.includes('없음')?'style="margin-left:32px;margin-top:-8px;border-left:8px solid var(--go)"':''}>${tag?`<b class="tag" ${tag.includes('다시')?'style="color:var(--bad)"':''}>${tag}</b>`:''}<button class="t" data-o="${i}">O${String(p.num).padStart(4,'0')} ${E(p.title)}<br><small>${E(S.machines[p.machine]?.name)} · ${when(p.updated)}</small></button>${p.firstId?'':`<button data-cp="${i}">복사</button>`}<button class="del" data-d="${i}">지우기</button></div>`).join('');
  on('[data-o]',e=>{cur={...l[e.dataset.o]};editor()});
  on('[data-cp]',e=>{const{id,...p}=l[e.dataset.cp];cur={...p,id:'',title:p.title+' 복사'};editor()});
  on('[data-d]',async e=>{const p=l[e.dataset.d];if(confirm(l.some(c=>c.firstId===p.id)?`「${p.title}」 1차를 지울까요?\n연결된 2차는 남지만, 치수를 다시 고칠 수 없게 됩니다.`:`「${p.title}」을 지울까요?`)){await api('DELETE','programs/'+p.id);await library()}})};
@@ -250,7 +267,7 @@ async function library(){leave=()=>true;const l=await api('GET','programs');show
 function recvView(){leave=()=>true;show(`<h1>기계에서 가져오기</h1><p>어느 기계에서 가져올까요? 기계를 고른 다음, 기계에서 PUNCH를 누르세요.</p><div class="home">${S.machines.map((m,i)=>`<button data-r="${i}">${E(m.name)}<small>${m.port==='SIM'?'연습':m.port?E(m.port):'연결 안 됨'}</small></button>`).join('')}</div>`);
  on('[data-r]',async e=>{await api('POST','recv',{machine:+e.dataset.r});await poll();scrollTo(0,0)})}
 
-function phone(){leave=()=>true;show(`<h1>휴대폰 연결</h1><div class="card"><p>1. 휴대폰을 이 PC와 같은 와이파이에 연결합니다.<br>2. 카메라로 아래 그림을 찍습니다.<br>3. 비밀번호를 넣습니다.</p><p>비밀번호 <span class="pin">${E(S.pin)}</span></p><div class="row" style="align-items:flex-start">${(S.urls||[]).map(u=>`<div><img alt="접속 QR" width="230" src="/api/qr?u=${encodeURIComponent(u)}"><br>${E(u)}</div>`).join('')||'네트워크에 연결되어 있지 않습니다.'}</div>
+function phone(){leave=()=>true;show(`<h1>휴대폰 연결</h1><div class="card"><ol style="margin:0;padding-left:28px"><li>휴대폰을 이 PC와 같은 와이파이에 연결합니다.</li><li>카메라로 아래 그림을 찍습니다.</li><li>비밀번호를 넣습니다.</li></ol><p>비밀번호 <span class="pin">${E(S.pin)}</span></p><div class="row" style="align-items:flex-start">${(S.urls||[]).map(u=>`<div><img alt="접속 QR" width="230" src="/api/qr?u=${encodeURIComponent(u)}"><br>${E(u)}</div>`).join('')||'네트워크에 연결되어 있지 않습니다.'}</div>
  <p><small>그림이 여러 개면 하나씩 찍어 보세요. 100. 으로 시작하는 주소는 밖에서 쓰는 Tailscale 주소입니다. 공장 밖에서 쓰는 방법은 설치 설명서에 있습니다.</small></p></div>`)}
 
 /* ---------- 설정 ---------- */
