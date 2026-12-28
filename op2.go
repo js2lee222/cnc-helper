@@ -161,6 +161,7 @@ func formSig(f *Form) string {
 		return ""
 	}
 	c := *f
+	c.CHoles, c.CSkip = nil, false
 	c.Title, c.Num, c.Machine, c.Material = "", 0, 0, ""
 	c.Max, c.Vr, c.Fr, c.Ap, c.Vf, c.Ff = 0, 0, 0, 0, 0, 0
 	c.Threads, c.IDThreads = append([]Thread(nil), c.Threads...), append([]IDThread(nil), c.IDThreads...)

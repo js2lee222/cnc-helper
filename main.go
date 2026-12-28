@@ -6,6 +6,7 @@ import (
 	"embed"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"log"
@@ -274,21 +275,33 @@ func (a *App) handler() http.Handler {
 			fail(w, 400, "기계를 골라 주세요")
 			return
 		}
-		sig := ""
-		if f.FirstID != "" {
-			p, err := a.load(f.FirstID)
-			if err != nil || p.Form == nil || p.Form.FirstID != "" {
-				fail(w, 400, "연결된 1차 프로그램을 찾을 수 없습니다. 보관함에서 지웠는지 확인하세요")
-				return
-			}
-			p.Form.Num = p.Num
-			f.op1, sig = p.Form, formSig(p.Form)
+		sig, err := a.attachFirst(&f)
+		if err != nil {
+			fail(w, 400, err.Error())
+			return
 		}
 		code, errs, notes := generate(f, m)
 		if len(errs) > 0 {
 			code = ""
 		}
 		reply(w, map[string]any{"code": code, "errors": errs, "notes": notes, "firstSig": sig})
+	})
+	api("POST /api/holes", func(w http.ResponseWriter, r *http.Request) {
+		var f Form
+		if !read(w, r, &f) {
+			return
+		}
+		if _, err := a.attachFirst(&f); err != nil {
+			fail(w, 400, err.Error())
+			return
+		}
+		if f.op1 != nil {
+			if errs := deriveOp2(&f); len(errs) > 0 {
+				reply(w, HoleView{Groups: []HolePos{}, Errors: errs})
+				return
+			}
+		}
+		reply(w, layoutHoles(&f))
 	})
 	api("POST /api/cuts", func(w http.ResponseWriter, r *http.Request) {
 		var q struct{ D, M, Pitch float64 } // M 이 있으면 안쪽 나사
@@ -637,4 +650,18 @@ func main() {
 		openBrowser(home)
 	}
 	<-a.quit
+}
+
+// attachFirst: 2차라면 1차 프로그램의 모양을 붙인다
+func (a *App) attachFirst(f *Form) (sig string, err error) {
+	if f.FirstID == "" {
+		return "", nil
+	}
+	p, err := a.load(f.FirstID)
+	if err != nil || p.Form == nil || p.Form.FirstID != "" {
+		return "", errors.New("연결된 1차 프로그램을 찾을 수 없습니다. 보관함에서 지웠는지 확인하세요")
+	}
+	p.Form.Num = p.Num
+	f.op1 = p.Form
+	return formSig(p.Form), nil
 }

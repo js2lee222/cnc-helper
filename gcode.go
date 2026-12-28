@@ -44,7 +44,9 @@ type Form struct {
 	Grip      float64 `json:"grip,omitempty"`      // 1차 앞면에서 조 끝까지
 	HoleReady bool    `json:"holeReady,omitempty"` // 1차에서 뚫은 구멍 그대로
 	op1       *Form
-	TapOn     bool       `json:"tapOn"` // 드릴 구멍 가운데 탭
+	CHoles    []CHole    `json:"choles,omitempty"` // C축 홀·탭
+	CSkip     bool       `json:"cSkip,omitempty"`  // 홀을 빼고 선반 코드만
+	TapOn     bool       `json:"tapOn"`            // 드릴 구멍 가운데 탭
 	TapM      float64    `json:"tapM"`
 	TapP      float64    `json:"tapP"`
 	TapZ      float64    `json:"tapZ"` // 탭 끝이 들어가는 깊이
@@ -247,6 +249,12 @@ func generate(f Form, m Machine) (code string, errs, notes []string) {
 		if errs = deriveOp2(&f); len(errs) > 0 {
 			return
 		}
+	}
+	if len(f.CHoles) > 0 {
+		if !f.CSkip {
+			bad("C축 홀·탭은 아직 코드로 만들 수 없습니다. [C축] 단계에서 '홀을 빼고 선반 코드만 만들기'에 체크하면 나머지 코드가 나옵니다.")
+		}
+		notes = append(notes, "C축 홀·탭은 이 코드에 들어 있지 않습니다. 따로 가공하세요.")
 	}
 	if f.Num < 1 || f.Num > 7999 {
 		bad("프로그램 번호는 1 ~ 7999 사이로 넣어 주세요.")
@@ -503,6 +511,9 @@ func generate(f Form, m Machine) (code string, errs, notes []string) {
 	add(fmt.Sprintf("(STOCK D%s%s OUT %s)", n(f.Stock), bar, n(f.Stick)))
 	if f.op1 != nil {
 		add(fmt.Sprintf("(OP2 AFTER O%04d. LENGTH %s GRIP %s)", f.op1.Num, n(f.FinLen), n(f.Grip)))
+	}
+	if len(f.CHoles) > 0 {
+		add("(C-AXIS HOLES NOT INCLUDED)")
 	}
 	add("G21")
 	// 1. 앞면 + 외경 황삭
