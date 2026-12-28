@@ -1,0 +1,43 @@
+# 선반 도우미 (cnc-helper)
+
+화낙 CNC 선반용 프로그램을 도면 치수로 만들고 RS232C로 기계에 보내는 윈도우 프로그램입니다.
+EXE 하나가 PC 화면과 휴대폰 화면을 함께 제공합니다.
+
+> 실제 기계에서는 아직 시험하지 않았습니다. 첫 가공은 소재 없이, 싱글블록과 급이송 25% 이하로 확인하세요.
+
+## 기능
+
+- 외경 단·테이퍼·면취·R, 드릴, 보링, 홈, 바깥·안쪽 나사, 중심 탭, 절단
+- 1차·2차 가공 연결
+- 기계 6대로 보내기, 기계에서 가져오기
+- 직접 쓴 코드 검사(소수점 빠짐 등)
+
+설치와 기계 파라미터는 [web/guide.html](web/guide.html)에 있습니다.
+
+## 구성
+
+| 파일 | 내용 |
+|---|---|
+| `main.go` | 웹 서버, 저장, 설정, 로그인 |
+| `gcode.go` | 코드 생성, 치수 검사, 코드 검사 |
+| `op2.go` | 1차·2차 연결 |
+| `link.go` | RS232C 송수신 (DC1/DC3) |
+| `update.go` | 새 버전 확인, 업데이트, 되돌리기 |
+| `web/` | 화면, 설치 설명서 |
+
+## 시험과 빌드
+
+Go가 필요합니다.
+
+```bash
+go test ./...
+```
+
+```bash
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H windowsgui -X main.version=1.0.0" -o dist/cnc-helper.exe .
+```
+
+배포할 때는 `VERSION`과 `NOTES.md`를 고쳐 `main`에 올린 뒤, GitHub의 Actions → "새 버전 내보내기" → Run workflow를 누릅니다.
+프로그램은 최신 Release를 확인해 업데이트 버튼을 보여 줍니다. `NOTES.md`는 사용자 화면에 그대로 나오므로 쉬운 말로 적습니다.
+
+작업 자료는 EXE 옆 `CNC-DATA` 폴더에 저장되며 저장소에는 올리지 않습니다.

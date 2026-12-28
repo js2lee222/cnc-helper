@@ -1,0 +1,6 @@
+# 작업 자료(프로그램, 접속 비밀번호)는 올리지 않는다
+CNC-DATA/
+CNC-ERROR.txt
+dist/
+*.exe
+*.zip

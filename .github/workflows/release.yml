@@ -1,0 +1,41 @@
+name: 새 버전 내보내기
+
+# 사람이 GitHub에서 직접 눌렀을 때만 실행된다
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: 버전 확인
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(tr -d '[:space:]' < VERSION)
+          echo "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::VERSION 파일이 잘못되었습니다"; exit 1; }
+          if gh release view "v$V" >/dev/null 2>&1; then echo "::error::$V 은 이미 내보낸 버전입니다"; exit 1; fi
+          echo "V=$V" >> "$GITHUB_ENV"
+      - name: 시험
+        run: go vet ./... && go test ./...
+      - name: EXE 만들기
+        env:
+          GOOS: windows
+          GOARCH: amd64
+          CGO_ENABLED: "0"
+        run: go build -trimpath -ldflags "-s -w -H windowsgui -X main.version=$V" -o dist/cnc-helper.exe .
+      - name: 내보내기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v$V" dist/cnc-helper.exe --target "$GITHUB_SHA" --title "$V" --notes-file NOTES.md --latest
