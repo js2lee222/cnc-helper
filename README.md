@@ -37,7 +37,7 @@ go test ./...
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H windowsgui -X main.version=1.0.0" -o dist/cnc-helper.exe .
 ```
 
-배포할 때는 `VERSION`과 `NOTES.md`를 고쳐 `main`에 올린 뒤, GitHub의 Actions → "새 버전 내보내기" → Run workflow를 누릅니다.
+`VERSION`을 올리고 `NOTES.md`를 고쳐 `main`에 올리면 GitHub Actions가 시험한 뒤 자동으로 배포합니다. `VERSION`이 그대로면 배포하지 않습니다.
 프로그램은 최신 Release를 확인해 업데이트 버튼을 보여 줍니다. `NOTES.md`는 사용자 화면에 그대로 나오므로 쉬운 말로 적습니다.
 
 작업 자료는 EXE 옆 `CNC-DATA` 폴더에 저장되며 저장소에는 올리지 않습니다.
