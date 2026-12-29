@@ -523,7 +523,8 @@ func generate(f Form, m Machine) (code string, errs, notes []string) {
 	add(fmt.Sprintf("G00 X%s Z%s M08", n(out), n(f.Face+2)))
 	for z := f.Face; ; {
 		z = math.Max(0, z-1)
-		add(fmt.Sprintf("G00 X%s Z%s", n(out), n(z)), "G01 X-1.6 F"+n(math.Min(f.Fr, 0.15)), "G00 Z"+n(z+2))
+		// X 로 완전히 빠진 다음 Z 로 들어간다. 한 줄에 같이 쓰면 남은 앞면을 급이송으로 지나간다
+		add("G00 X"+n(out), "Z"+n(z), "G01 X-1.6 F"+n(math.Min(f.Fr, 0.15)), "G00 Z"+n(z+2))
 		if z == 0 {
 			break
 		}
@@ -658,7 +659,7 @@ func generate(f Form, m Machine) (code string, errs, notes []string) {
 		begin("cut", "CUT OFF W"+n(m.CutW), true, mat.Vgr)
 		o[len(o)-2] = fmt.Sprintf("G50 S%.0f", math.Min(f.Max, 1500))
 		x := -0.4
-		if f.DrillOn && f.DrillZ >= L+m.CutW {
+		if f.DrillOn && f.DrillZ >= L+m.CutW && f.DrillZ-0.3*f.DrillD >= L+1 { // 드릴 끝 원뿔만 닿은 자리는 가운데까지 잘라야 떨어진다
 			x = f.DrillD - 1
 		}
 		add(fmt.Sprintf("G00 X%s Z5. M08", n(out)), "Z"+zneg(L+m.CutW), "G01 X"+n(x)+" F0.05", "G00 X"+n(out))
@@ -712,6 +713,33 @@ var (
 	reEnd     = regexp.MustCompile(`M(30|02|2|99)(\D|$)`)
 )
 
+var (
+	reFaceIn  = regexp.MustCompile(`^G0?0X[\d.]+Z(-?[\d.]+)$`)
+	reFaceCut = regexp.MustCompile(`^G0?1X-[\d.]+`)
+	reFaceUp  = regexp.MustCompile(`^G0?0Z-?[\d.]+$`)
+)
+
+// badFacing: 앞면을 깎고 나서 더 깊은 Z 로 X·Z 를 한꺼번에 급이송하는 코드 (1.5.4 까지의 잘못)
+func badFacing(ls []string) bool {
+	var b []string
+	for _, l := range ls {
+		if l = strings.ReplaceAll(reComment.ReplaceAllString(l, ""), " ", ""); l != "" {
+			b = append(b, l)
+		}
+	}
+	for i := 0; i+3 < len(b); i++ {
+		p, q := reFaceIn.FindStringSubmatch(b[i]), reFaceIn.FindStringSubmatch(b[i+3])
+		if p != nil && q != nil && reFaceCut.MatchString(b[i+1]) && reFaceUp.MatchString(b[i+2]) {
+			z1, _ := strconv.ParseFloat(p[1], 64)
+			z2, _ := strconv.ParseFloat(q[1], 64)
+			if z2 < z1 {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // normalize: 기계로 보낼 수 있는 모양으로 정리. bad 는 전송 금지, warn 은 확인만.
 func normalize(code string) (text string, num int, bad, warn []string) {
 	code = strings.ToUpper(strings.ReplaceAll(code, "\r", ""))
@@ -754,6 +782,9 @@ func normalize(code string) (text string, num int, bad, warn []string) {
 			ended = true
 		}
 		o = append(o, l)
+	}
+	if badFacing(o) {
+		bad = append(bad, "앞면을 여러 번 깎는 자리에서 공구가 급이송으로 소재에 부딪힐 수 있습니다(1.5.4까지의 버전에서 만든 코드). [치수 고치기]로 들어가 코드를 다시 만들어 주세요.")
 	}
 	if num == 0 {
 		bad = append(bad, "맨 첫 줄에 O번호가 없습니다. (예: O1234)")
