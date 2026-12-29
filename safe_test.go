@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -48,5 +49,20 @@ func TestCompareSaved(t *testing.T) {
 	}
 	if s := a.compareSaved(99, "O0099\nM30"); s != "" {
 		t.Fatal(s)
+	}
+}
+
+func TestKeepReceived(t *testing.T) {
+	a, err := newApp(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.store(&Program{Title: "부시", Num: 1234, Code: "O1234(A)\nG00 X50. Z2.\nM30\n", Source: "pc"})
+	count := func() int { fs, _ := filepath.Glob(filepath.Join(a.dir, "programs", "*.json")); return len(fs) }
+	if s, _ := a.keepReceived("1호기", 0, []string{"%\nO1234\nG00X50.Z2.\nM30\n%\n"}); count() != 1 || !strings.Contains(s, "똑같습니다") {
+		t.Fatal(count(), s)
+	}
+	if s, _ := a.keepReceived("1호기", 0, []string{"%\nO1234\nG00X5.Z2.\nM30\n%\n", "%\nO0099\nM30\n%\n"}); count() != 3 || !strings.Contains(s, "다릅니다") {
+		t.Fatal(count(), s)
 	}
 }

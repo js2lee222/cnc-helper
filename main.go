@@ -623,6 +623,28 @@ func (a *App) compareSaved(num int, code string) string {
 	return fmt.Sprintf("\nO%04d: 보관함의 「%s」과 똑같습니다", num, best.Title)
 }
 
+// keepReceived: 받은 프로그램을 보관함에 넣는다. 보관함의 것과 똑같으면 또 넣지 않는다
+func (a *App) keepReceived(name string, machine int, ps []string) (string, error) {
+	cmp, kept := "", 0
+	for _, c := range ps {
+		_, num, _, _ := normalize(c)
+		s := a.compareSaved(num, c)
+		cmp += s
+		if strings.HasSuffix(s, "똑같습니다") {
+			continue
+		}
+		if err := a.store(&Program{Title: name + "에서 받음", Num: num, Code: c, Machine: machine, Source: "machine"}); err != nil {
+			return "", err
+		}
+		kept++
+	}
+	msg := fmt.Sprintf("프로그램 %d개를 받았습니다", len(ps))
+	if kept > 0 {
+		msg = fmt.Sprintf("프로그램 %d개를 받아서 보관함에 %d개를 넣었습니다", len(ps), kept)
+	}
+	return msg + cmp, nil
+}
+
 func (a *App) recv(w http.ResponseWriter, r *http.Request) {
 	var q struct{ Machine int }
 	if !read(w, r, &q) {
@@ -642,16 +664,7 @@ func (a *App) recv(w http.ResponseWriter, r *http.Request) {
 		if len(ps) == 0 {
 			return "", fmt.Errorf("받은 내용에 프로그램이 없습니다. 통신 속도 설정을 확인하세요")
 		}
-		cmp := ""
-		for _, c := range ps {
-			_, num, _, _ := normalize(c)
-			cmp += a.compareSaved(num, c)
-			p := Program{Title: m.Name + "에서 받음", Num: num, Code: c, Machine: q.Machine, Source: "machine"}
-			if err := a.store(&p); err != nil {
-				return "", err
-			}
-		}
-		return fmt.Sprintf("프로그램 %d개를 받아서 보관함에 넣었습니다%s", len(ps), cmp), nil
+		return a.keepReceived(m.Name, q.Machine, ps)
 	}); err != nil {
 		fail(w, 409, err.Error())
 		return
