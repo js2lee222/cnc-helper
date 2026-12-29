@@ -49,6 +49,7 @@ type Machine struct {
 	TapMode    string          `json:"tapMode"`    // "" 미정, rigid, float
 	RigidM     int             `json:"rigidM"`     // 리지드 탭 M코드 (0 = 29)
 	NoseComp   bool            `json:"noseComp"`
+	Checked    bool            `json:"checked"` // 사람이 실제 기계와 맞는지 확인했다
 	GrooveW    float64         `json:"grooveW"`
 	CutW       float64         `json:"cutW"`
 	Tools      map[string]Tool `json:"tools"`
@@ -319,11 +320,23 @@ func (a *App) handler() http.Handler {
 		reply(w, autoCuts(q.D, to, q.Pitch))
 	})
 	api("POST /api/check", func(w http.ResponseWriter, r *http.Request) {
-		var q struct{ Code string }
+		var q struct {
+			Code string
+			Form *Form
+		}
 		if !read(w, r, &q) {
 			return
 		}
-		_, num, bad, warn := normalize(q.Code)
+		text, num, bad, warn := normalize(q.Code)
+		if q.Form != nil {
+			for _, s := range a.follow(text, *q.Form) {
+				if strings.Contains(s, "치수와 다릅니다") { // 일부러 치수를 고쳤을 수 있다
+					warn = append(warn, s)
+				} else {
+					bad = append(bad, s)
+				}
+			}
+		}
 		reply(w, map[string]any{"num": num, "bad": bad, "warn": warn, "steps": explain(q.Code)})
 	})
 	api("GET /api/programs", func(w http.ResponseWriter, r *http.Request) {
@@ -540,6 +553,10 @@ func (a *App) send(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, strings.Join(bad, "\n"))
 		return
 	}
+	if m.Port != "SIM" && !m.Checked {
+		fail(w, 400, m.Name+": 설정을 아직 확인하지 않아 보내지 않았습니다. PC의 [설정]에서 공구 번호와 바이트 폭 등을 실제 기계와 맞춘 뒤, 맨 아래 '실제 기계와 맞습니다'에 체크하고 저장해 주세요")
+		return
+	}
 	if err := a.start(q.Machine, "send", q.Title, func(ctx context.Context, j *Job) (string, error) {
 		done := fmt.Sprintf("다 보냈습니다. 기계 화면에서 O%04d 이 맞는지 확인하세요", num)
 		if m.Port == "SIM" {
@@ -551,6 +568,59 @@ func (a *App) send(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	reply(w, "ok")
+}
+
+// follow: 손으로 고친 코드도 치수 양식의 소재·척 자리에 놓고 따라가 본다
+func (a *App) follow(code string, f Form) []string {
+	m, ok := a.machine(f.Machine)
+	if !ok {
+		return nil
+	}
+	if _, err := a.attachFirst(&f); err != nil {
+		return nil
+	}
+	if f.op1 != nil && len(deriveOp2(&f)) > 0 {
+		return nil
+	}
+	return simulate(code, &f, m)
+}
+
+// bare: 빈칸·괄호·빈 줄을 뺀 줄들. 기계를 거쳐 온 코드와 견줄 때 쓴다
+func bare(code string) (o []string) {
+	text, _, _, _ := normalize(code)
+	for _, l := range strings.Split(text, "\n") {
+		if l = strings.ReplaceAll(reComment.ReplaceAllString(l, ""), " ", ""); l != "" && l != "%" {
+			o = append(o, l)
+		}
+	}
+	return
+}
+
+// compareSaved: 기계에서 받은 코드가 보관함의 같은 번호와 같은가
+func (a *App) compareSaved(num int, code string) string {
+	fs, _ := filepath.Glob(filepath.Join(a.dir, "programs", "*.json"))
+	var best *Program
+	for _, x := range fs {
+		if p, err := a.load(strings.TrimSuffix(filepath.Base(x), ".json")); err == nil && p.Num == num && p.Source != "machine" && (best == nil || p.Updated.After(best.Updated)) {
+			best = &p
+		}
+	}
+	if num == 0 || best == nil {
+		return ""
+	}
+	x, y := bare(best.Code), bare(code)
+	for i := 0; i < max(len(x), len(y)); i++ {
+		at := func(l []string) string {
+			if i < len(l) {
+				return l[i]
+			}
+			return "(없음)"
+		}
+		if at(x) != at(y) {
+			return fmt.Sprintf("\nO%04d: 보관함의 「%s」과 다릅니다! PC %s / 기계 %s. 이대로 깎지 말고 확인하세요", num, best.Title, at(x), at(y))
+		}
+	}
+	return fmt.Sprintf("\nO%04d: 보관함의 「%s」과 똑같습니다", num, best.Title)
 }
 
 func (a *App) recv(w http.ResponseWriter, r *http.Request) {
@@ -572,14 +642,16 @@ func (a *App) recv(w http.ResponseWriter, r *http.Request) {
 		if len(ps) == 0 {
 			return "", fmt.Errorf("받은 내용에 프로그램이 없습니다. 통신 속도 설정을 확인하세요")
 		}
+		cmp := ""
 		for _, c := range ps {
 			_, num, _, _ := normalize(c)
+			cmp += a.compareSaved(num, c)
 			p := Program{Title: m.Name + "에서 받음", Num: num, Code: c, Machine: q.Machine, Source: "machine"}
 			if err := a.store(&p); err != nil {
 				return "", err
 			}
 		}
-		return fmt.Sprintf("프로그램 %d개를 받아서 보관함에 넣었습니다", len(ps)), nil
+		return fmt.Sprintf("프로그램 %d개를 받아서 보관함에 넣었습니다%s", len(ps), cmp), nil
 	}); err != nil {
 		fail(w, 409, err.Error())
 		return

@@ -1,166 +1,12 @@
 package main
 
 import (
-	"fmt"
 	"math"
 	"math/rand"
 	"regexp"
-	"strconv"
 	"strings"
 	"testing"
 )
-
-// 만든 코드를 한 줄씩 따라가며 급이송이 남은 소재를 지나가는지 본다.
-// 급이송은 두 축이 따로 움직일 수 있으므로 시작점과 끝점이 만드는 네모 전체를 본다.
-var (
-	reAxis = regexp.MustCompile(`([XZ])(-?[\d.]+)`)
-	reG    = regexp.MustCompile(`G0?([0-9]+)`)
-)
-
-const simStep = 0.1
-
-type sim struct {
-	out, in []float64 // 깊이 i*simStep 칸의 남은 바깥/안쪽 지름
-	top     float64   // 칸 0 의 Z
-}
-
-func (s *sim) idx(z float64) int { return int(math.Round((s.top - z) / simStep)) }
-func (s *sim) hit(x1, z1, x2, z2, w float64) bool {
-	const e = 0.02
-	lo, hi := math.Min(x1, x2)+e, math.Max(x1, x2)-e
-	if hi < lo {
-		lo, hi = (lo+hi)/2, (lo+hi)/2
-	}
-	for i := max(0, s.idx(math.Max(z1, z2)+w)); i < len(s.out) && i < s.idx(math.Min(z1, z2)); i++ {
-		if s.out[i] > s.in[i]+e && lo < s.out[i]-e && hi > s.in[i]+e {
-			return true
-		}
-	}
-	return false
-}
-
-func simulate(code string, f Form, m Machine) (bad []string) {
-	s := &sim{top: f.Face}
-	depth := math.Max(f.Stick, math.Max(f.DrillZ, total(f.ID))) + f.Face + 30
-	for i := 0; i < int(depth/simStep); i++ {
-		s.out, s.in = append(s.out, f.Stock), append(s.in, 0)
-		if f.op1 != nil {
-			d := f.FinLen - (s.top-(float64(i)+.5)*simStep)*-1
-			if d < 0 {
-				d = 0
-			}
-			s.in[i] = innerAt(f.op1, d)
-		}
-	}
-	x, z, g, sect := 400.0, 400.0, 0, ""
-	width := 0.0
-	skip := false
-	for ln, l := range strings.Split(code, "\n") {
-		if strings.HasPrefix(l, "(") {
-			sect, width = l, 0
-			if strings.HasPrefix(l, "(GROOVE") {
-				width = m.GrooveW
-			}
-			if strings.HasPrefix(l, "(CUT OFF") {
-				width = m.CutW
-			}
-			continue
-		}
-		if strings.HasPrefix(l, "N100") || strings.HasPrefix(l, "N200") {
-			skip = true
-		}
-		if skip {
-			if strings.HasPrefix(l, "N110") || strings.HasPrefix(l, "N210") {
-				skip = false
-			}
-			continue
-		}
-		if strings.HasPrefix(l, "G28") {
-			if strings.Contains(l, "U") {
-				if s.hit(x, z, 400, z, width) {
-					bad = append(bad, fmt.Sprintf("%d %s %s: 원점 복귀가 소재를 지남", ln+1, sect, l))
-				}
-				x = 400
-			} else {
-				z = 400
-			}
-			continue
-		}
-		switch {
-		case strings.HasPrefix(l, "G71 P"), strings.HasPrefix(l, "G70 P"):
-			for i := range s.out {
-				d := -(s.top - (float64(i)+.5)*simStep)
-				if strings.Contains(l, "P100") {
-					if d < 0 {
-						s.out[i] = 0
-					} else if _, lo := odRange(f.OD, d, d+simStep); !math.IsInf(lo, 1) {
-						s.out[i] = math.Min(s.out[i], lo)
-					}
-				} else if h, _ := odRange(f.ID, d, d+simStep); d >= 0 && h > 0 {
-					s.in[i] = math.Max(s.in[i], h)
-				}
-			}
-			continue
-		case strings.HasPrefix(l, "G74 Z"):
-			for i := range s.in {
-				if d := -(s.top - (float64(i)+.5)*simStep); d < f.DrillZ {
-					s.in[i] = math.Max(s.in[i], math.Min(f.DrillD, (f.DrillZ-d)/0.3))
-				}
-			}
-			continue
-		}
-		if gm := reG.FindStringSubmatch(l); gm != nil {
-			if v, _ := strconv.Atoi(gm[1]); v <= 3 || v == 92 || v == 76 || v == 84 {
-				g = v
-			}
-		}
-		ax := reAxis.FindAllStringSubmatch(l, -1)
-		if len(ax) == 0 || strings.HasPrefix(l, "G04") || strings.HasPrefix(l, "G50") {
-			continue
-		}
-		nx, nz := x, z
-		for _, a := range ax {
-			v, _ := strconv.ParseFloat(a[2], 64)
-			if a[1] == "X" {
-				nx = v
-			} else {
-				nz = v
-			}
-		}
-		switch g {
-		case 0:
-			if s.hit(x, z, nx, nz, width) {
-				bad = append(bad, fmt.Sprintf("%d줄 %s [%s]: X%g Z%g → X%g Z%g 급이송이 소재를 지남", ln+1, sect, l, x, z, nx, nz))
-			}
-			x, z = nx, nz
-		case 1:
-			for i := range s.out {
-				zi := s.top - (float64(i)+.5)*simStep
-				if strings.HasPrefix(sect, "(FACE") && zi > nz {
-					s.out[i] = 0
-				}
-				if width > 0 && zi > nz && zi < nz+width {
-					s.out[i] = math.Min(s.out[i], math.Max(0, nx))
-				}
-			}
-			if strings.HasPrefix(sect, "(CUT OFF") {
-				i := s.idx(-total(f.OD) - 0.5)
-				if s.out[i] > s.in[i]+.1 {
-					bad = append(bad, fmt.Sprintf("%d줄 절단이 끝까지 안 됨: X%g 까지, 구멍 %g", ln+1, nx, s.in[i]))
-				}
-				for ; i >= 0; i-- {
-					s.out[i] = 0
-				}
-			}
-			x, z = nx, nz
-		case 92, 76: // 시작점 X 로 되돌아온다
-			if s.hit(x, z, x, nz, 0) {
-				bad = append(bad, fmt.Sprintf("%d줄 %s: 나사 되돌아오는 길이 소재를 지남", ln+1, sect))
-			}
-		}
-	}
-	return
-}
 
 func TestRapidMovesClearStock(t *testing.T) {
 	r := rand.New(rand.NewSource(1))
@@ -209,7 +55,7 @@ func TestRapidMovesClearStock(t *testing.T) {
 			continue
 		}
 		ok++
-		for _, b := range simulate(code, f, m) {
+		for _, b := range simulate(code, &f, m) {
 			k := regexp.MustCompile(`[-\d.]+`).ReplaceAllString(b, "#")
 			if kinds[k]++; kinds[k] == 1 {
 				t.Errorf("앞면 %g 드릴 %g×%g 길이 %g: %s", f.Face, f.DrillD, f.DrillZ, L, b)
@@ -232,7 +78,7 @@ func TestRapidMovesClearStock(t *testing.T) {
 			t.Fatal(errs)
 		}
 		if deriveOp2(&f); true {
-			for _, b := range simulate(code, f, m) {
+			for _, b := range simulate(code, &f, m) {
 				t.Fatalf("2차 앞면 %g: %s", f.Face, b)
 			}
 		}
@@ -259,5 +105,79 @@ func TestOldFacingBlocked(t *testing.T) {
 	one := "O1002\nG00 X69. Z0.\nG01 X-1.6 F0.15\nG00 Z2.\nG00 X69. Z2.\nM30"
 	if _, _, bad, _ := normalize(one); len(bad) > 0 {
 		t.Fatal("앞면 한 번 깎는 코드까지 막음", bad)
+	}
+}
+
+// 일부러 망가뜨린 코드를 안전 확인이 잡아내는가
+func TestSimCatchesMistakes(t *testing.T) {
+	m := testMachine()
+	f := sample()
+	f.Face = 2
+	good, errs, _ := generate(f, m)
+	if len(errs) > 0 {
+		t.Fatal(errs)
+	}
+	for _, c := range []struct{ name, old, new, want string }{
+		{"앞면 급이송", "G00 X54.\nZ0.\n", "G00 X54. Z0.\n", "급이송이 소재"},
+		{"X 빼지 않고 Z", "G00 X54.\nZ0.\n", "Z0.\n", "급이송이 소재"},
+		{"치수 틀림", "G01 X45. Z-45.5", "G01 X44. Z-45.5", "치수와 다릅니다"},
+		{"소수점 자리 틀림", "G01 Z-60.\n", "G01 Z-600.\n", "척에 너무"},
+		{"모양이 되돌아감", "G01 X44.\n", "G01 X24.\n", "한쪽 방향"},
+		{"보링이 바닥에 닿음", "G01 Z-10.\n", "G01 Z-64.\n", "구멍 바닥"},
+		{"홈에서 덜 빠짐", "G04 U0.2\nG00 X32.\n", "G04 U0.2\nG00 X17.\n", "급이송이 소재"},
+		{"절단 덜 됨", "G01 X9. F0.05", "G01 X20. F0.05", "끝까지 잘리지"},
+		{"N 줄 없음", "N110 ", "N111 ", "N 줄이 없습니다"},
+	} {
+		if !strings.Contains(good, c.old) {
+			t.Errorf("%s: 바꿀 줄이 없음 %q\n%s", c.name, c.old, good)
+			continue
+		}
+		b := strings.Join(simulate(strings.Replace(good, c.old, c.new, 1), &f, m), " / ")
+		if !strings.Contains(b, c.want) {
+			t.Errorf("%s: 잡지 못함 %q", c.name, b)
+		}
+	}
+}
+
+// 테이퍼·R·구석 R 이 섞여도 멀쩡한 코드를 막지 않고, 이상한 숫자가 코드에 나오지 않는가
+func TestSimAcceptsGoodShapes(t *testing.T) {
+	r := rand.New(rand.NewSource(7))
+	ok := 0
+	for n := 0; n < 3000; n++ {
+		f := sample()
+		f.Stock, f.Stick, f.Face, f.Grooves, f.Threads, f.Cutoff = 90, 100, r3(r.Float64()*4), nil, nil, false
+		f.OD = nil
+		d := 20 + r3(r.Float64()*10)
+		for i := 0; i < 1+r.Intn(4); i++ {
+			s := Section{D: d, Len: 6 + r3(r.Float64()*14)}
+			switch r.Intn(5) {
+			case 0:
+				s.CType, s.C = "C", 1.5
+			case 1:
+				s.CType, s.C = "R", 2.5
+			case 2:
+				s.Ri = 2
+			case 3:
+				s.D2 = d + 6
+			}
+			d = math.Max(s.D, s.end()) + 2*s.Ri + 6 + r3(r.Float64()*4)
+			f.OD = append(f.OD, s)
+		}
+		f.DrillD, f.DrillZ = 12, 60
+		f.ID = []Section{{D: 16, Len: 8 + r3(r.Float64()*10), D2: 14}, {D: 13, Len: 8, CType: "R", C: .5}}
+		code, errs, _ := generate(f, testMachine())
+		if strings.Contains(code, "NaN") || strings.Contains(code, "Inf") {
+			t.Fatal(code)
+		}
+		if len(errs) > 0 {
+			if strings.Contains(strings.Join(errs, ""), "안전 확인") {
+				t.Fatalf("%+v\n%v", f.OD, errs)
+			}
+			continue
+		}
+		ok++
+	}
+	if ok < 2000 {
+		t.Fatal(ok)
 	}
 }

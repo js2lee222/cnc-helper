@@ -48,7 +48,7 @@ N110 G01 X51.`
 	if !strings.Contains(code, want) {
 		t.Fatal("외경 윤곽이 다름")
 	}
-	for _, s := range []string{"N200 G00 X15.\nG01 Z0. F0.1\nG01 X14. Z-0.5\nG01 Z-10.\nN210 G01 X9.5", "G76 P010060 Q50 R0.03", "G76 X18.16 Z-22. P920 Q250 F1.5", "Z-63.\nG01 X9. F0.05", "G00 Z-24.\nX31.\nG01 X16.5"} {
+	for _, s := range []string{"N200 G00 X15.\nG01 Z0. F0.1\nG01 X14. Z-0.5\nG01 Z-10.\nN210 G01 X9.5", "G76 P010060 Q50 R0.03", "G76 X18.16 Z-22. P920 Q250 F1.5", "Z-63.\nG01 X9. F0.05", "G00 Z-24.\nX32.\nG01 X16.5"} {
 		if !strings.Contains(code, s) {
 			t.Fatal("없음: " + s)
 		}

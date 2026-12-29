@@ -134,7 +134,9 @@ func checkOp2(f *Form) (errs, notes []string) {
 	}
 	d, l := gripOf(a, f.Grip)
 	notes = append(notes, fmt.Sprintf("뒤집어서 1차 쪽 %s파이를 %smm 물립니다. 조가 제품에 맞는지, 흠집이 나지 않는지 확인하세요.", plain(d), plain(l)))
-	if l < 8 {
+	if l < 5 {
+		errs = append(errs, fmt.Sprintf("물리는 길이가 %smm뿐이라 빠질 수 있습니다. 5mm 이상 물리게 해 주세요.", plain(l)))
+	} else if l < 10 {
 		notes = append(notes, "물리는 길이가 짧습니다. 가공 중에 빠지지 않는지 꼭 확인하세요.")
 	}
 	bite := false
@@ -161,7 +163,7 @@ func formSig(f *Form) string {
 		return ""
 	}
 	c := *f
-	c.CHoles, c.CSkip, c.Easy = nil, false, nil
+	c.CHoles, c.CSkip, c.Easy, c.MadeFor = nil, false, nil, ""
 	c.Title, c.Num, c.Machine, c.Material = "", 0, 0, ""
 	c.Max, c.Vr, c.Fr, c.Ap, c.Vf, c.Ff = 0, 0, 0, 0, 0, 0
 	c.Threads, c.IDThreads = append([]Thread(nil), c.Threads...), append([]IDThread(nil), c.IDThreads...)

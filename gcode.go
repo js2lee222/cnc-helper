@@ -45,10 +45,11 @@ type Form struct {
 	Grip      float64 `json:"grip,omitempty"`      // 1차 앞면에서 조 끝까지
 	HoleReady bool    `json:"holeReady,omitempty"` // 1차에서 뚫은 구멍 그대로
 	op1       *Form
-	Easy      json.RawMessage `json:"easy,omitempty"`   // 쉬운 만들기 화면에서 넣은 값(화면용)
-	CHoles    []CHole         `json:"choles,omitempty"` // C축 홀·탭
-	CSkip     bool            `json:"cSkip,omitempty"`  // 홀을 빼고 선반 코드만
-	TapOn     bool            `json:"tapOn"`            // 드릴 구멍 가운데 탭
+	MadeFor   string          `json:"madeFor,omitempty"` // 이 코드를 만들 때의 기계 설정(화면용)
+	Easy      json.RawMessage `json:"easy,omitempty"`    // 쉬운 만들기 화면에서 넣은 값(화면용)
+	CHoles    []CHole         `json:"choles,omitempty"`  // C축 홀·탭
+	CSkip     bool            `json:"cSkip,omitempty"`   // 홀을 빼고 선반 코드만
+	TapOn     bool            `json:"tapOn"`             // 드릴 구멍 가운데 탭
 	TapM      float64         `json:"tapM"`
 	TapP      float64         `json:"tapP"`
 	TapZ      float64         `json:"tapZ"` // 탭 끝이 들어가는 깊이
@@ -311,8 +312,34 @@ func generate(f Form, m Machine) (code string, errs, notes []string) {
 	} else if reach+5 > f.Stick {
 		bad("척과 부딪힐 수 있습니다. 척 밖으로 나온 부분이 최소 %smm 필요합니다.", strings.TrimSuffix(n(reach+5), "."))
 	}
+	// 심압대 없이 척으로만 무는 것으로 본다
+	if k := f.Stick / f.Stock; k > 5 {
+		bad("소재가 가늘고 길게 나와 있습니다(지름의 %.1f배). 휘거나 튀어나올 수 있어 코드를 만들지 않습니다. 척 밖으로 나온 부분을 %smm 이하로 줄여 주세요.", k, plain(math.Floor(f.Stock*5)))
+	} else if k > 3 {
+		notes = append(notes, fmt.Sprintf("소재가 지름의 %.1f배만큼 길게 나와 있습니다. 떨리거나 휠 수 있으니 짧게 물리거나 절입을 줄이세요.", k))
+	}
+	if grip := r3(f.Bar - f.Stick - f.Face); f.op1 == nil && f.Bar > 0 && grip > 0 {
+		if grip < 5 {
+			bad("척에 물리는 길이가 %smm뿐이라 빠질 수 있습니다. 5mm 이상 물리게 해 주세요.", plain(grip))
+		} else if grip < 15 {
+			notes = append(notes, fmt.Sprintf("척에 물리는 길이가 %smm로 짧습니다. 가공 중에 빠지지 않는지 꼭 확인하세요.", plain(grip)))
+		}
+	}
+	for z, i := 0.0, 0; i < len(f.OD); i++ {
+		z += f.OD[i].Len
+		if d := f.OD[i].D; z > 5*d {
+			notes = append(notes, fmt.Sprintf("바깥 %d번째 칸(%s파이)이 가늘고 길어서 휘거나 떨릴 수 있습니다.", i+1, plain(d)))
+			break
+		}
+	}
 	hole := 0.0
 	if f.DrillOn {
+		if !f.HoleReady && f.DrillD > 0 && f.DrillZ > 5*f.DrillD {
+			notes = append(notes, fmt.Sprintf("드릴이 지름의 %.0f배로 깊습니다. 드릴 날 길이가 %smm보다 긴지, 칩이 잘 빠지는지 확인하세요.", f.DrillZ/f.DrillD, plain(f.DrillZ)))
+		}
+		if f.DrillD > 0 && total(f.ID) > 4*f.DrillD {
+			notes = append(notes, "안쪽이 깊어서 보링바가 떨릴 수 있습니다. 보링바가 바닥까지 닿는 길이인지 확인하세요.")
+		}
 		hole = f.DrillD
 		if f.DrillD <= 0 || f.DrillZ <= 0 {
 			bad("드릴 지름과 깊이를 넣어 주세요.")
@@ -330,7 +357,9 @@ func generate(f Form, m Machine) (code string, errs, notes []string) {
 			if le.end()-2*le.Ri <= f.DrillD {
 				bad("안지름은 드릴 지름보다 커야 합니다.")
 			}
-			if total(f.ID) > f.DrillZ {
+			if need := total(f.ID) + 0.3*f.DrillD; !f.HoleReady && f.DrillZ < need-1e-6 {
+				bad("안쪽(보링) 바이트가 드릴 끝의 뾰족한 바닥에 닿습니다. 드릴 깊이를 %s 이상으로 하거나 안쪽 깊이를 줄여 주세요.", plain(math.Ceil(need*10-1e-6)/10))
+			} else if total(f.ID) > f.DrillZ {
 				bad("안쪽 깊이가 드릴 깊이보다 깊습니다.")
 			}
 			notes = append(notes, fmt.Sprintf("보링바가 드릴 구멍(%s파이)에 들어가는 굵기인지 확인하세요.", strings.TrimSuffix(n(f.DrillD), ".")))
@@ -463,6 +492,19 @@ func generate(f Form, m Machine) (code string, errs, notes []string) {
 			if p := f.ID[t.Sec-2]; p.end()-2*p.Ri < t.M {
 				bad("안쪽 나사 %d번째: 앞 칸의 안지름이 나사 호칭 지름보다 작아서 앞 칸이 깎입니다.", i+1)
 			}
+		}
+	}
+	for i, t := range f.Threads {
+		if t.Sec < 1 || t.Sec >= len(f.OD) {
+			continue
+		}
+		if gap := r3(f.OD[t.Sec-1].Len - t.Len); f.OD[t.Sec].D > f.OD[t.Sec-1].D && gap < 2.5 {
+			notes = append(notes, fmt.Sprintf("나사 %d번째: 나사 끝에서 턱까지 %smm입니다. 나사 바이트 옆면이 턱에 닿지 않는지 확인하세요.", i+1, plain(gap)))
+		}
+	}
+	for i, g := range f.Grooves {
+		if hi, _ := odRange(f.OD, g.Z-1, g.Z+g.W+1); (hi-g.D)/2 > 3*m.GrooveW {
+			notes = append(notes, fmt.Sprintf("홈 %d번째: 홈이 바이트 폭에 비해 깊습니다. 바이트 날 길이가 닿는지 확인하세요.", i+1))
 		}
 	}
 	if len(f.IDThreads) > 0 {
@@ -616,7 +658,7 @@ func generate(f Form, m Machine) (code string, errs, notes []string) {
 			}
 			for z := g.Z + m.GrooveW; ; z += m.GrooveW * 0.8 {
 				z = math.Min(z, g.Z+g.W)
-				add("G00 Z"+zneg(z), "X"+n(hi+1), "G01 X"+n(g.D)+" F0.05", "G04 U0.2", "G00 X"+n(hi+1))
+				add("G00 Z"+zneg(z), "X"+n(hi+2), "G01 X"+n(g.D)+" F0.05", "G04 U0.2", "G00 X"+n(hi+2))
 				if z >= g.Z+g.W-1e-6 {
 					break
 				}
@@ -676,7 +718,13 @@ func generate(f Form, m Machine) (code string, errs, notes []string) {
 		notes = append(notes, "홈·절단 바이트는 '척쪽 모서리'로 Z 세팅을 했다는 기준입니다.")
 	}
 	notes = append(notes, "첫 가공은 반드시 싱글블록 + 급이송 25% 이하로 확인하세요.")
-	return strings.Join(o, "\n") + "\n", errs, notes
+	code = strings.Join(o, "\n") + "\n"
+	if len(errs) == 0 { // 마지막으로 만든 코드를 따라가 본다. 하나라도 걸리면 내주지 않는다
+		for _, b := range simulate(code, &f, m) {
+			bad("안전 확인에서 멈췄습니다. 코드를 내주지 않습니다. %s", b)
+		}
+	}
+	return code, errs, notes
 }
 
 func cleanLines(s string) (o []string) {

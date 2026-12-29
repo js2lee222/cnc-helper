@@ -178,7 +178,7 @@ function wizard(){view=wizard;if(F.holeReady&&!(F.first&&through(F.first,N(F.fin
  $('#nx').onclick=act(async()=>{if(!ready())return;
   if(step<last){step++;return wizard()}
   const r=await api('POST','generate',clean());if(r.errors?.length)return errs(r.errors);
-  cur={id:Fid,title:F.title||'이름 없음',code:r.code,form:clean(),machine:+F.machine,notes:r.notes,firstId:F.firstId,firstSig:r.firstSig};editor()})}
+  cur={id:Fid,title:F.title||'이름 없음',code:r.code,form:{...clean(),madeFor:mkey(S.machines[+F.machine])},machine:+F.machine,notes:r.notes,firstId:F.firstId,firstSig:r.firstSig};editor()})}
 function op2Step1(){const a=F.first;return`<h1>2차 가공 · 뒤집어 물리기</h1><p>1차 <b>${O(a.num)} ${E(F.title)}</b> 에 연결됩니다. 소재 지름 ${a.stock}파이와 1차 모양은 그대로 가져왔습니다.</p>
   <div class="card grid"><label class="w1">제품 이름<input data-p="title" value="${E(F.title)}"></label>${num('num','2차 프로그램 번호')}
   ${sel('machine','보낼 기계',S.machines.map((m,i)=>[i,m.name]))}${sel('material','재질',S.materials.map(m=>[m.name,m.name]))}</div>
@@ -357,7 +357,7 @@ function easy2(){view=easy2;leave=()=>true;step=1;const a=F.first,v=a.easy.v,L=N
   if(!(f.grip>0))m.push('굵은 쪽을 물리는 깊이를 넣어 주세요.');else if(f.grip>w-5)m.push(`굵은 쪽을 물리는 깊이는 ${+(w-5).toFixed(3)}mm 이하여야 합니다. 더 깊으면 바이트가 척에 부딪힐 수 있습니다.`);
   const h=N(e.hc);if(b&&(h<0||h>5))m.push('구멍 입구 모서리는 0~5mm 사이로 넣어 주세요.');else if(b&&h>0&&N(v.d2)-2*c-b.d-2*h<2-1e-6)m.push('구멍 입구 모서리와 바깥 모서리 사이에 남는 앞면이 너무 좁습니다. 모서리를 줄여 주세요.');if(!(f.num>0)||f.num===a.num)m.push('2차 프로그램 번호를 1차와 다르게 넣어 주세요.');if(m.length)return errs(m);
   const r=await api('POST','generate',f);if(r.errors?.length)return errs(r.errors);
-  cur={id:Fid,title:F.title||'이름 없음',code:r.code,form:f,machine:+F.machine,notes:(r.notes||[]).filter(t=>!/겹치고, 지름이 서로/.test(t)),firstId:F.firstId,firstSig:r.firstSig};editor()})}
+  cur={id:Fid,title:F.title||'이름 없음',code:r.code,form:{...f,madeFor:mkey(S.machines[+F.machine])},machine:+F.machine,notes:(r.notes||[]).filter(t=>!/겹치고, 지름이 서로/.test(t)),firstId:F.firstId,firstSig:r.firstSig};editor()})}
 function easy(){if(F.easy.op===2)return easy2();view=easy;leave=()=>true;step=1;const e=F.easy;let pg=e.sh?e.pg||1:1,b='',pic='';
  const bar=['모양','치수','소재'].map((x,i)=>`<button data-zp="${i+1}" class="${i+1===pg?'on':''}"><i>${i+1}</i> ${x}</button>`).join('');
  if(pg===1){show(`<div class="steps">${bar}</div><h1>어떤 모양인가요?</h1><p>가장 비슷한 것을 고르세요. <b>오른쪽이 먼저 깎는 앞쪽</b>입니다. 도면이 반대면 돌려서 보세요.</p><div class="shp">${Object.entries(SH).map(([k,s])=>`<button data-sh="${k}" class="${e.sh===k?'on':''}">${easyFig(s)}<b>${s.t}</b><small>${s.s}</small></button>`).join('')}<button id="fr"><b>비슷한 것이 없어요</b><small>칸을 직접 더해서 만듭니다</small></button></div>`);keep();
@@ -378,7 +378,7 @@ function easy(){if(F.easy.op===2)return easy2();view=easy;leave=()=>true;step=1;
   $('#gp').onclick=()=>$('#pic').scrollIntoView({behavior:'smooth'});$('#bk').onclick=()=>{e.pg=pg-1;easy()};
   $('#nx').onclick=act(async()=>{const m=easyCheck();if(pg===2){if(m.length)return errs(m);e.pg=3;return easy()}
    if(m.length)return errs(m);if(!(N(F.stock)>0))return errs(['소재 굵기를 넣어 주세요.']);const r=await api('POST','generate',clean());if(r.errors?.length)return errs(r.errors);
-   cur={id:Fid,title:F.title||'이름 없음',code:r.code,form:clean(),machine:+F.machine,notes:r.notes};editor()})}
+   cur={id:Fid,title:F.title||'이름 없음',code:r.code,form:{...clean(),madeFor:mkey(S.machines[+F.machine])},machine:+F.machine,notes:r.notes};editor()})}
  on('[data-zp]',x=>{const n=+x.dataset.zp;if(n===pg||n>1&&!e.sh)return;if(n===3){easyApply();const m=easyCheck();if(m.length){if(pg===1){e.pg=2;easy()}return errs(m)}}e.pg=n;easy()})}
 /* 용어 */
 const WORDS=[['척','소재를 꽉 물고 돌리는 장치. 무는 발을 "조"라고 합니다.'],['앞면','척 반대쪽, 사람이 보는 쪽 끝면. 길이는 모두 여기서부터 잽니다.'],['파이 (Ø)','지름을 뜻합니다. 20파이는 지름 20mm입니다.'],['외경 / 내경','바깥 지름 / 안쪽 구멍 지름.'],['황삭 / 정삭','황삭은 빨리 거칠게 깎기, 정삭은 마지막에 얇게 깎아 치수와 표면을 맞추기.'],['절입','한 번에 깎아 들어가는 깊이.'],['이송','공구가 나아가는 빠르기. 소재가 한 바퀴 돌 때 가는 거리입니다.'],['면취 C','모서리를 비스듬히 깎기. C1은 가로세로 1mm씩 깎습니다.'],['R','모서리나 구석을 둥글게 하기.'],['보링','드릴로 뚫은 구멍을 바이트로 정확하게 넓히기.'],['센터드릴','드릴이 미끄러지지 않게 먼저 찍는 작은 구멍.'],['탭','구멍 안에 나사산을 내는 공구.'],['피치','나사산 사이 간격. M20×1.5면 1.5입니다. 도면에 M20만 있으면 보통 나사(2.5)입니다.'],['홈','둘레를 좁게 파낸 자리. 나사 끝에 있으면 바이트가 빠지는 자리입니다.'],['절단','다 깎은 제품을 소재에서 잘라내기.'],['1차 / 2차','한쪽을 깎고(1차), 뒤집어 물려 반대쪽을 깎기(2차).'],['Z0 (영점)','길이의 기준이 되는 자리. 이 프로그램은 깎고 난 앞면입니다.'],['터렛','공구를 여러 개 꽂아 두고 돌려 쓰는 장치. 꽂힌 자리 번호가 공구 번호입니다.'],['싱글블록','한 줄씩 멈추면서 실행하는 기능. 처음 돌려 볼 때 씁니다.']];
@@ -387,7 +387,7 @@ $('#wdBtn').onclick=words;
 /* 가공 전 준비: 코드 확인 화면에서 기계 앞 할 일을 순서대로 */
 function prep(l){const f=cur.form,t=[],r=x=>+x.toFixed(3);if(f){t.push(f.finLen?`<b>소재 물리기</b> 1차 제품을 뒤집어 1차 쪽을 ${f.grip}mm 물립니다.`:`<b>소재 물리기</b> ${f.stock}파이 소재를 조 끝에서 ${r(f.stick+f.face)}mm 나오게 물립니다.`)}
  const m=new Map();for(const s of l)if(s.tool)m.set(s.tool,[...(m.get(s.tool)||[]),s.title]);t.push(`<b>공구 확인</b> 터렛에 아래 공구가 꽂혀 있는지 봅니다.<br>${[...m].map(([n,a])=>`${n}번: ${E(a.join(', '))}`).join('<br>')}`);
- t.push(`<b>영점(Z0) 맞추기</b> ${f?.face>0?`소재 끝에서 ${f.face}mm 안쪽, 깎고 난 앞면이 0입니다.`:'제품 앞면이 0입니다.'}`,'<b>소재 없이 먼저</b> 싱글블록, 급이송 25%로 움직임을 봅니다.','<b>첫 개 깎기</b> 싱글블록으로 깎고 치수를 잽니다.');
+ t.push(`<b>영점(Z0) 맞추기</b> ${f?.face>0?`소재 끝에서 ${f.face}mm 안쪽, 깎고 난 앞면이 0입니다.`:'제품 앞면이 0입니다.'}`,'<b>시작 위치</b> 공구가 소재와 척에서 멀리, 원점 가까이에 있는지 봅니다. 첫 동작은 X부터 원점으로 갑니다.','<b>심압대</b>는 뒤로 빼 둡니다. 이 코드는 심압대를 쓰지 않는 것으로 만들었습니다.','<b>기계 그래픽</b>으로 먼저 모양을 봅니다.','<b>소재 없이 먼저</b> 싱글블록, 급이송 25%로 움직임을 봅니다. 공구마다 처음 다가갈 때 화면의 남은 거리(DISTANCE TO GO)와 실제 거리를 견줍니다.','<b>첫 개 깎기</b> 싱글블록으로 깎고 치수를 잽니다.');
  return`<details ${f?.easy?'open':''}><summary><b>가공 전 준비</b></summary><ol style="margin:0;padding-left:26px">${t.map(x=>`<li style="margin-bottom:8px">${x}</li>`).join('')}</ol><p><b>공구 맞추기(세팅)와 첫 가공은 선반을 다룰 줄 아는 분과 함께 하세요.</b></p></details>`}
 
 function draw(){keep();stockPic();hints();cutsUI();drawPart();holes()}
@@ -418,8 +418,9 @@ function drawPart(){PV=null;const el=$('#pv');if(!el)return;const f=clean(),[o,L
  el.innerHTML=`<h2>제품 모양 <small>${L?`길이 합계 ${+L.toFixed(3)}mm `:''}${two?(L?'· ':'')+'초록은 1차에서 깎은 모양, 파랑은 2차':'· 점선은 소재'}${cw?' · 붉은 띠는 절단 자리':''}</small></h2>`+h+(ck?gap<=0?`<p><b style="color:var(--bad)">척과 부딪힙니다. ${two?`물리는 깊이나 2차 길이를 ${+(5-gap).toFixed(3)}mm 이상 줄여야 합니다.`:`소재를 ${+(5-gap).toFixed(3)}mm 이상 더 빼서 물려야 합니다.`}</b></p>`:near?`<p><b style="color:var(--bad)">척까지 ${gap}mm밖에 남지 않습니다. 5mm 이상 남아야 합니다.</b></p>`:`<p>${cw?'절단 자리':two?'2차 끝':'제품 끝'}에서 척까지 <b>${gap}mm</b> 남습니다. <small>척과 조의 두께·높이는 실제와 다릅니다.</small></p>`:'')}
 
 /* ---------- 코드 확인·보내기 ---------- */
-/* 코드를 만든 기계와 보낼 기계의 공구 설정이 다른가 */
-function otherMachine(i){const f=cur.form;if(!f||+f.machine===+i)return'';const k=m=>JSON.stringify([m.home,m.cutW,m.grooveW,!!m.noseComp,m.threadMode||'',m.tapMode||'',m.rigidM||0,Object.keys(TN).map(t=>[m.tools[t]?.t||0,m.tools[t]?.dir||''])]),a=S.machines[+f.machine],b=S.machines[+i];if(!a||!b||k(a)===k(b)&&(!(b.maxRpm>0)||f.max<=b.maxRpm))return'';return`이 코드는 ${a.name}의 공구 번호로 만들었습니다. ${b.name}는 공구 설정이 달라서 엉뚱한 공구가 나올 수 있습니다. [치수 고치기]를 눌러 ${b.name}용으로 다시 만드세요.`}
+/* 코드를 만들 때의 기계 설정(madeFor)과 지금 보낼 기계의 설정이 다른가. 설정을 나중에 바꾼 것도 잡는다 */
+const mkey=m=>JSON.stringify([m.home,m.cutW,m.grooveW,!!m.noseComp,m.threadMode||'',m.tapMode||'',m.rigidM||0,Object.keys(TN).map(t=>[m.tools[t]?.t||0,m.tools[t]?.dir||'M03'])]);
+function otherMachine(i){const f=cur.form;if(!f)return'';const a=S.machines[+f.machine],b=S.machines[+i];if(!a||!b)return'';const same=+f.machine===+i;if((f.madeFor||mkey(a))===mkey(b)&&(!(b.maxRpm>0)||f.max<=b.maxRpm))return'';return same?`이 코드를 만든 뒤에 ${b.name}의 설정이 바뀌었습니다. 공구 번호 등이 맞지 않을 수 있으니 [치수 고치기]를 눌러 다시 만드세요.`:`이 코드는 ${a.name} 설정(공구 번호, 회전수 등)으로 만들었습니다. ${b.name}는 설정이 달라서 엉뚱한 공구가 나올 수 있습니다. [치수 고치기]를 눌러 ${b.name}용으로 다시 만드세요.`}
 function editor(){view=editor;let dirty=!cur.id||!!cur.notes;leave=()=>!dirty||confirm('저장하지 않은 내용은 사라집니다. 처음으로 갈까요?');
  show(`<h1 id="eh">코드 확인${cur.firstId?' · 2차':''}</h1><div id="lk"></div>${cur.notes?.length?`<div class="warn"><b>주의</b>${UL(cur.notes)}</div>`:''}<div id="e"></div>
  <div class="wz ed"><div><div class="card"><label>제품 이름<input id="t" value="${E(cur.title)}"></label><p></p><label>코드<textarea id="c" spellcheck="false">${E(cur.code)}</textarea></label></div>
@@ -432,14 +433,14 @@ function editor(){view=editor;let dirty=!cur.id||!!cur.notes;leave=()=>!dirty||c
  const om=()=>$('#om').textContent=otherMachine($('#m').value);$('#m').onchange=om;om();
  $('#t').oninput=()=>dirty=true;
  $('#c').oninput=()=>{dirty=true;chk()};
- let tm;const chk=()=>{clearTimeout(tm);tm=setTimeout(act(async()=>{if(!$('#c'))return;const r=await api('POST','check',{code:$('#c').value});if($('#c'))paintSteps(r.steps||[]);if($('#c'))$('#e').innerHTML=(r.bad?.length?`<div class="err"><b>이대로는 보낼 수 없습니다</b>${UL(r.bad)}</div>`:'')+(r.warn?.length?`<div class="warn"><b>확인하세요</b>${UL([...r.warn.slice(0,8),...(r.warn.length>8?[`그 밖에 ${r.warn.length-8}곳`]:[])])}</div>`:'')}),300)};chk();
+ let tm;const chk=()=>{clearTimeout(tm);tm=setTimeout(act(async()=>{if(!$('#c'))return;const r=await api('POST','check',{code:$('#c').value,form:cur.form||undefined});if($('#c'))paintSteps(r.steps||[]);if($('#c'))$('#e').innerHTML=(r.bad?.length?`<div class="err"><b>이대로는 보낼 수 없습니다</b>${UL(r.bad)}</div>`:'')+(r.warn?.length?`<div class="warn"><b>확인하세요</b>${UL([...r.warn.slice(0,8),...(r.warn.length>8?[`그 밖에 ${r.warn.length-8}곳`]:[])])}</div>`:'')}),300)};chk();
  const save=async()=>{grab();const{notes,...p}=cur;cur={...await api('POST','programs',p),notes};dirty=false;F=null;keep();if($('#lk'))await link(()=>dirty,save)};
  $('#sv').onclick=act(async()=>{await save();$('#sv').textContent='저장했습니다';setTimeout(()=>{if($('#sv'))$('#sv').textContent='저장'},2000)});
  if(cur.form)$('#fm').onclick=act(async()=>{let first;if(cur.firstId){first=(await programs()).find(p=>p.id===cur.firstId);if(!first?.form)throw Error('연결된 1차 프로그램이 보관함에 없습니다.');first.form.num=first.num}
   if($('#c').value!==orig&&!confirm('치수로 다시 만들면 손으로 고친 코드는 사라집니다. 계속할까요?'))return;grab();Fid=cur.id||'';F=structuredClone(cur.form);F.idThreads=F.idThreads||[];F.choles=F.choles||[];const ez=F.easy&&(first?F.easy.op===2&&SH[first.form.easy?.sh]?.two:F.easy.op!==2);if(!ez)delete F.easy;F.title=cur.title;F.num=+(cur.num||F.num);if(S.machines[cur.machine]){F.machine=cur.machine;const x=S.machines[cur.machine].maxRpm;if(x>0&&F.max>x)F.max=x}if(first){F.firstId=first.id;F.first=first.form}step=1;if(ez){if(!first)F.easy.pg=2;return easy()}wizard()});
- $('#sd').onclick=act(async()=>{grab();const r=await api('POST','check',{code:cur.code});if(r.bad?.length)throw Error(r.bad.join('\n'));
+ $('#sd').onclick=act(async()=>{grab();const r=await api('POST','check',{code:cur.code,form:cur.form||undefined});if(r.bad?.length)throw Error(r.bad.join('\n'));
   if(cur.firstId&&(await programs()).find(p=>p.id===cur.id)?.stale&&!confirm('1차 치수가 바뀐 뒤에 2차를 다시 만들지 않았습니다.\n[치수 고치기]로 2차를 다시 만드는 것이 안전합니다.\n\n그래도 보낼까요?'))return;
-  const w=otherMachine(cur.machine);if(w&&!confirm(w+'\n\n그래도 이대로 보낼까요?'))return;
+  const w=otherMachine(cur.machine);if(w)throw Error(w);const mc=S.machines[cur.machine];if(mc.port&&mc.port!=='SIM'&&!mc.checked)throw Error(`${mc.name}: 설정을 아직 확인하지 않았습니다. PC의 [설정]에서 실제 기계와 맞춘 뒤, 맨 아래 "실제 기계와 맞습니다"에 체크하고 저장해 주세요.`);
   const m=S.machines[cur.machine];if(!confirm(`${m.name}(으)로 O${String(r.num).padStart(4,'0')} 을 보낼까요?`+(r.warn?.length?`\n\n확인할 곳이 ${r.warn.length}군데 있습니다:\n${r.warn.slice(0,3).join('\n')}`:'')))return;
   await save();await api('POST','send',{machine:cur.machine,code:cur.code,title:cur.title});await poll();scrollTo(0,0)})}
 
@@ -473,7 +474,7 @@ async function library(){leave=()=>true;const l=await api('GET','programs');show
  on('[data-d]',async e=>{const p=l[e.dataset.d];if(confirm(l.some(c=>c.firstId===p.id)?`「${p.title}」 1차를 지울까요?\n연결된 2차는 남지만, 치수를 다시 고칠 수 없게 됩니다.`:`「${p.title}」을 지울까요?`)){await api('DELETE','programs/'+p.id);await library()}})};
  if($('#q'))$('#q').oninput=paint;paint()}
 
-function recvView(){leave=()=>true;show(`<h1>기계에서 가져오기</h1><p>어느 기계에서 가져올까요? 기계를 고른 다음, 기계에서 PUNCH를 누르세요.</p><div class="home">${S.machines.map((m,i)=>`<button data-r="${i}">${E(m.name)}<small>${m.port==='SIM'?'연습':m.port?E(m.port):'연결 안 됨'}</small></button>`).join('')}</div>`);
+function recvView(){leave=()=>true;show(`<h1>기계에서 가져오기</h1><p>어느 기계에서 가져올까요? 기계를 고른 다음, 기계에서 PUNCH를 누르세요.</p><p>방금 보낸 프로그램을 되받으면 <b>보관함의 코드와 똑같은지 비교</b>해 줍니다. 처음 깎기 전에 한 번 해 보세요.</p><div class="home">${S.machines.map((m,i)=>`<button data-r="${i}">${E(m.name)}<small>${m.port==='SIM'?'연습':m.port?E(m.port):'연결 안 됨'}</small></button>`).join('')}</div>`);
  on('[data-r]',async e=>{await api('POST','recv',{machine:+e.dataset.r});await poll();scrollTo(0,0)})}
 
 function phone(){leave=()=>true;show(`<h1>휴대폰 연결</h1><div class="card"><ol style="margin:0;padding-left:28px"><li>휴대폰을 이 PC와 같은 와이파이에 연결합니다.</li><li>카메라로 아래 그림을 찍습니다.</li><li>비밀번호를 넣습니다.</li></ol><p>비밀번호 <span class="pin">${E(S.pin)}</span></p><div class="row" style="align-items:flex-start">${(S.urls||[]).map(u=>`<div><img alt="접속 QR" width="230" src="/api/qr?u=${encodeURIComponent(u)}"><br>${E(u)}</div>`).join('')||'네트워크에 연결되어 있지 않습니다.'}</div>
@@ -492,23 +493,27 @@ function setView(){leave=()=>JSON.stringify(M)===JSON.stringify(S.machines)||con
  <div class="card"><h2>공구 번호 <small>실제 터렛과 똑같이 맞추세요</small></h2><div class="grid">${Object.keys(TN).map(k=>`<div><label>${TN[k]}<input data-t="${k}" inputmode="numeric" value="${m.tools[k]?.t||''}" ></label><select data-dir="${k}" aria-label="${TN[k]} 회전 방향">${o([['M03','정회전 M03'],['M04','역회전 M04']],m.tools[k]?.dir)}</select></div>`).join('')}</div></div>
  <div class="card"><h2>탭 방식 <small>탭 홀더와 기계에 맞는 것으로 고르세요. 틀리면 탭이 부러집니다</small></h2><div class="grid"><label>방식<select data-k="tapMode">${o([['','선택 안 함'],['rigid','리지드 탭 (고정 홀더)'],['float','텐션 홀더 (늘었다 줄었다 하는 홀더)']],m.tapMode||'')}</select></label>${m.tapMode==='rigid'?`<label>리지드 탭 M코드 <small>보통 29</small><input data-k="rigidM" data-n inputmode="numeric" value="${m.rigidM||29}"></label>`:''}</div></div>
  <div class="card"><h2>가공</h2><div class="grid"><label>나사 코드<select data-k="threadMode">${o([['','G92 (한 번씩 깎기)'],['g76','G76 (복합 사이클)']],m.threadMode||'')}</select></label><label>홈 바이트 폭<input data-k="grooveW" data-n inputmode="decimal" value="${m.grooveW}"></label><label>절단 바이트 폭<input data-k="cutW" data-n inputmode="decimal" value="${m.cutW}"></label></div><p></p><label>공구 교환 위치 코드 <small>평소 쓰시는 코드</small><textarea data-k="home" style="height:100px">${E(m.home)}</textarea></label><label class="chk"><input type="checkbox" data-k="noseComp" ${m.noseComp?'checked':''}>노즈 R 보정(G41/G42) 쓰기 — 기계 옵셋에 R값과 방향(T)이 들어 있을 때만</label></div>
+ <div class="card" id="ck"><h2>보내기 전 확인</h2><div id="dup"></div><p>공구 번호와 회전 방향, 바이트 폭, 공구 교환 위치, 최고 회전수를 <b>${E(m.name)} 앞에서 하나씩</b> 맞춰 본 뒤 체크하세요. 처음 들어 있는 값은 예시입니다. 체크하지 않으면 이 기계로 보내지 않습니다.</p><label class="chk"><input type="checkbox" id="ok" ${m.checked?'checked':''}>실제 기계와 맞습니다</label></div>
  <div class="row"><button class="go" id="ss" style="min-width:200px">설정 저장</button><button id="cp">이 공구·가공 설정을 다른 기계에도 복사</button></div>
  <div class="card" style="margin-top:20px"><h2>프로그램 버전 ${E(S.version)}</h2><div id="uv"></div><div class="row"><button id="uc">새 버전 확인</button><button id="rb" hidden>이전 버전으로 되돌리기</button></div></div>`);
  const ver=async now=>{const u=await api('GET','update'+(now?'?now=1':''));if(!$('#uv'))return;$('#rb').hidden=!u.canRollback;$('#uv').innerHTML=u.new?newBox(u):now?`<p>${E(u.error||'최신 버전을 쓰고 있습니다.')}</p>`:'';if(u.new)$('#ub').onclick=act(()=>swapVersion('update'))};
  ver().catch(()=>{});$('#uc').onclick=act(()=>ver(true));$('#rb').onclick=act(()=>swapVersion('rollback'));
- document.querySelectorAll('[data-k]').forEach(e=>e.oninput=()=>{m[e.dataset.k]=e.type==='checkbox'?e.checked:'n'in e.dataset?N(e.value):e.value;if(e.dataset.k==='kind'||e.dataset.k==='tapMode'){const y=scrollY;setView();scrollTo(0,y)}});
- document.querySelectorAll('[data-t]').forEach(e=>e.oninput=()=>m.tools[e.dataset.t].t=Math.trunc(N(e.value)));
- document.querySelectorAll('[data-dir]').forEach(e=>e.oninput=()=>m.tools[e.dataset.dir].dir=e.value);
+ /* 가공에 쓰는 값을 바꾸면 확인을 다시 받는다 */
+ const recheck=()=>{m.checked=false;if($('#ok'))$('#ok').checked=false;dup()},dup=()=>{const g={};for(const k in TN){const t=m.tools[k]?.t;if(t>0)(g[t]=g[t]||[]).push(TN[k])}const l=Object.entries(g).filter(x=>x[1].length>1).map(([t,a])=>`${t}번: ${a.join(', ')}`),z=Object.keys(TN).filter(k=>!(m.tools[k]?.t>0)).map(k=>TN[k]);$('#dup').innerHTML=(l.length?`<div class="warn"><b>번호가 겹치는 공구가 있습니다</b>${UL(l)}같은 공구를 함께 쓰는 것이 아니면 고쳐 주세요.</div>`:'')+(z.length?`<p><small>번호가 없는 공구: ${z.join(', ')} (이 공구가 필요한 코드는 만들지 않습니다)</small></p>`:'')};dup();
+ $('#ok').onchange=e=>m.checked=e.target.checked;
+ document.querySelectorAll('[data-k]').forEach(e=>e.oninput=()=>{if(!/^(name|port|baud|bits|stop|waitReady|kind)$/.test(e.dataset.k))recheck();m[e.dataset.k]=e.type==='checkbox'?e.checked:'n'in e.dataset?N(e.value):e.value;if(e.dataset.k==='kind'||e.dataset.k==='tapMode'){const y=scrollY;setView();scrollTo(0,y)}});
+ document.querySelectorAll('[data-t]').forEach(e=>e.oninput=()=>{m.tools[e.dataset.t].t=Math.trunc(N(e.value));recheck()});
+ document.querySelectorAll('[data-dir]').forEach(e=>e.oninput=()=>{m.tools[e.dataset.dir].dir=e.value;recheck()});
  on('[data-i]',e=>{mi=+e.dataset.i;setView()});
  $('#rp').onclick=act(async()=>{ports=await api('GET','ports');setView()});
- $('#cp').onclick=()=>{if(confirm(`${m.name}의 공구 번호, 나사 코드, 바이트 폭, 교환 위치를 나머지 기계에 모두 덮어쓸까요?`)){M.forEach(x=>{if(x!==m){x.threadMode=m.threadMode;x.tools=structuredClone(m.tools);x.grooveW=m.grooveW;x.cutW=m.cutW;x.home=m.home}});alert('복사했습니다. [설정 저장]을 눌러야 저장됩니다.')}};
+ $('#cp').onclick=()=>{if(confirm(`${m.name}의 공구 번호, 나사 코드, 바이트 폭, 교환 위치를 나머지 기계에 모두 덮어쓸까요?`)){M.forEach(x=>{if(x!==m){x.checked=false;x.threadMode=m.threadMode;x.tools=structuredClone(m.tools);x.grooveW=m.grooveW;x.cutW=m.cutW;x.home=m.home}});alert('복사했습니다. [설정 저장]을 눌러야 저장됩니다.')}};
  $('#ss').onclick=act(async()=>{await api('POST','machines',M);S.machines=structuredClone(M);alert('저장했습니다')})}
 
 /* ---------- 전송 상태 ---------- */
 let sig='';
 async function poll(){jobs=await api('GET','jobs');const l=jobs.filter(j=>j.state==='wait'||j.state==='run'||j.seq>seen);
  const s=JSON.stringify(l);if(s===sig)return;sig=s;
- $('#jobs').innerHTML=l.map(j=>{const go=j.state==='wait'||j.state==='run';return`<div class="job ${j.state}"><small>${E(S.machines[j.machine]?.name)} ${E(j.title)}</small><p>${E(j.msg)}</p>
+ $('#jobs').innerHTML=l.map(j=>{const go=j.state==='wait'||j.state==='run';return`<div class="job ${j.state}"><small>${E(S.machines[j.machine]?.name)} ${E(j.title)}</small><p style="white-space:pre-line">${E(j.msg)}</p>
  ${j.state==='run'&&j.kind==='send'?`<progress max="100" value="${j.pct}"></progress>`:''}
  <div class="row">${go?`<button class="del" data-x="${j.machine}">취소</button>${j.state==='wait'&&j.kind==='send'?`<button data-f="${j.machine}">READ를 눌렀는데 안 넘어가요</button>`:''}`:`<button data-c="${j.seq}">확인</button>`}</div></div>`}).join('');
  on('[data-x]',async e=>{const j=jobs.find(j=>j.machine==+e.dataset.x);if(j.state==='run'&&!confirm('보내는 중에 취소하면 기계에 잘린 프로그램이 남습니다. 취소할까요?'))return;await api('POST',`jobs/${e.dataset.x}/cancel`);await poll()});
